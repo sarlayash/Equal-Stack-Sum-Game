@@ -3,7 +3,8 @@ import { ArrowRight, Award, BookOpen, Code2, Film, Play, RotateCw, Star, Zap } f
 import { CAMPAIGN_LEVELS } from '../game/levels';
 import type { SavedStats } from '../game/types';
 import heroBayImg from '../assets/images/foundry_bay_hero_1797649194205.jpg';
-import balanceEmblemImg from '../assets/images/balance_emblem_1797649195344.jpg';
+import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 import { QrShareCard } from './QrShareCard';
 
 interface TitleScreenProps {
@@ -20,7 +21,6 @@ interface TitleScreenProps {
 }
 
 const HERO_IMG_SRC = heroBayImg;
-const EMBLEM_IMG_SRC = balanceEmblemImg;
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
@@ -35,7 +35,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onPlaySample,
 }) => {
   const [heroError, setHeroError] = useState(false);
-  const [emblemError, setEmblemError] = useState(false);
 
   const totalStars = Object.values(stats.levelProgress).reduce((acc, p) => acc + p.stars, 0);
   const maxStars = CAMPAIGN_LEVELS.length * 3;
@@ -49,19 +48,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div className="lg:col-span-6 flex flex-col justify-between py-2">
           <div>
             <div className="flex items-center gap-3 mb-6">
-              {!emblemError ? (
-                <img
-                  src={EMBLEM_IMG_SRC}
-                  alt="Equilibrium balanced cargo emblem"
-                  referrerPolicy="no-referrer"
-                  onError={() => setEmblemError(true)}
-                  className="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-sm bg-white"
-                />
-              ) : (
-                <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center font-display font-bold text-lg">
-                  EQ
-                </div>
-              )}
+              <BrandLogo size="md" />
               <div className="text-xs text-slate-600 font-medium">
                 <span>Greedy Algorithm</span>
                 <span aria-hidden="true" className="mx-1.5 text-slate-400">·</span>
@@ -127,6 +114,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <Code2 className="w-4 h-4 text-teal-700" />
                 <span>Algorithm Lab</span>
               </button>
+
+              <PWAInstallButton />
             </div>
 
             <p className="mt-4 font-mono text-[11px] text-slate-500 tabular-nums">

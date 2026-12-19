@@ -17,11 +17,14 @@ import {
   Zap,
 } from 'lucide-react';
 import { AssessmentView } from './components/AssessmentView';
+import { BrandLogo } from './components/BrandLogo';
 import { CustomCaseModal } from './components/CustomCaseModal';
 import { IntroTeaserModal } from './components/IntroTeaserModal';
 import { JavaCodeTrace } from './components/JavaCodeTrace';
 import { LevelSelectView } from './components/LevelSelectView';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProblemBriefModal } from './components/ProblemBriefModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { RoundSummaryOverlay } from './components/RoundSummaryOverlay';
 import { StackStage } from './components/StackStage';
 import { TitleScreen } from './components/TitleScreen';
@@ -669,16 +672,17 @@ export default function App() {
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-element brand wordmark */}
+          {/* Zone 1: Brand mark + wordmark */}
           <button
             type="button"
             onClick={() => {
               setLabPlaying(false);
               setScreen('TITLE');
             }}
-            className="font-display text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Equilibrium
+            <BrandLogo size="sm" />
+            <span>Equilibrium</span>
           </button>
 
           {/* Zone 2: Clean single-line text nav links */}
@@ -753,6 +757,77 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* Compact Mobile Navigation Row (< md) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto text-xs font-semibold"
+      >
+        <button
+          type="button"
+          onClick={startContinueCampaign}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'PLAYING' && mode === 'campaign'
+              ? 'bg-slate-950 text-white'
+              : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          Campaign
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLabPlaying(false);
+            setScreen('LEVELS');
+          }}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'LEVELS' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          Levels
+        </button>
+        <button
+          type="button"
+          onClick={startArcade}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'PLAYING' && mode === 'arcade'
+              ? 'bg-slate-950 text-white'
+              : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          Arcade
+        </button>
+        <button
+          type="button"
+          onClick={() => openLabWithLevel(currentLevel)}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'PLAYING' && mode === 'lab'
+              ? 'bg-slate-950 text-white'
+              : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          Lab
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLabPlaying(false);
+            setScreen('ASSESSMENT');
+          }}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'ASSESSMENT' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          Assessment
+        </button>
+        <button
+          type="button"
+          onClick={() => setProblemOpen(true)}
+          className="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 cursor-pointer"
+        >
+          Problem
+        </button>
+      </nav>
 
       {/* Main Content */}
       <main className="flex-1">
@@ -1222,14 +1297,16 @@ export default function App() {
       />
 
       {/* Global Footer with Powered By Kapil branding & Live Date/Time */}
-      <footer className="mt-8 border-t border-slate-200 bg-white">
+      <footer className="mt-8 border-t border-slate-200 bg-white pb-16 sm:pb-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <BrandLogo size="sm" />
             <span className="font-display font-bold text-slate-950">Powered By Kapil</span>
             <span aria-hidden="true" className="text-slate-300">·</span>
             <span>Equilibrium — Greedy Equal Stack Sum</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <PWAInstallButton variant="compact" />
             <button
               type="button"
               onClick={() => setTeaserOpen(true)}
@@ -1273,6 +1350,9 @@ export default function App() {
         onClose={() => setCustomOpen(false)}
         onLoad={handleLoadCustom}
       />
+
+      {/* Offline Status Indicator */}
+      <OfflineIndicator />
 
       {/* Bilingual Voice Assistant (English & Hindi) */}
       <VoiceAssistantWidget
