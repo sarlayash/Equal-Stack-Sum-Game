@@ -9,8 +9,8 @@ interface QrShareCardProps {
 export const QrShareCard: React.FC<QrShareCardProps> = ({ defaultUrl }) => {
   const getInitialUrl = () => {
     if (defaultUrl) return defaultUrl;
-    if (typeof window !== 'undefined' && window.location?.origin) {
-      return window.location.origin;
+    if (typeof window !== 'undefined' && window.location?.href) {
+      return window.location.href.split('#')[0].split('?')[0];
     }
     return 'https://example.com';
   };

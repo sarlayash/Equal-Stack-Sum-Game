@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowRight, BookOpen, Code2, Play, RotateCw, Star, Zap } from 'lucide-react';
 import { CAMPAIGN_LEVELS } from '../game/levels';
 import type { SavedStats } from '../game/types';
+import heroBayImg from '../assets/images/foundry_bay_hero_1797649194205.jpg';
+import balanceEmblemImg from '../assets/images/balance_emblem_1797649195344.jpg';
 import { QrShareCard } from './QrShareCard';
 
 interface TitleScreenProps {
@@ -14,8 +16,8 @@ interface TitleScreenProps {
   onPlaySample: (sampleIndex: 0 | 1) => void;
 }
 
-const HERO_IMG_SRC = '/src/assets/images/foundry_bay_hero_1797649194205.jpg';
-const EMBLEM_IMG_SRC = '/src/assets/images/balance_emblem_1797649195344.jpg';
+const HERO_IMG_SRC = heroBayImg;
+const EMBLEM_IMG_SRC = balanceEmblemImg;
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
