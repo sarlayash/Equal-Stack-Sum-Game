@@ -20,6 +20,7 @@ interface TitleScreenProps {
   onStartCampaign: () => void;
   onStartArcade: () => void;
   onOpenLab: () => void;
+  onOpenIde: () => void;
   onOpenLevels: () => void;
   onOpenProblem: () => void;
   onOpenBlueprint: () => void;
@@ -43,6 +44,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStartCampaign,
   onStartArcade,
   onOpenLab,
+  onOpenIde,
   onOpenLevels,
   onOpenProblem,
   onOpenBlueprint,
@@ -141,6 +143,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 <Code2 className="w-4 h-4 text-teal-700" />
                 <span>Algorithm Lab</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenIde}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-950 text-white text-sm font-semibold hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Code2 className="w-4 h-4 text-amber-400" />
+                <span>Code IDE (4 Langs)</span>
               </button>
 
               <button

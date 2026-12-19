@@ -1,17 +1,19 @@
 import React from 'react';
-import { Play, X } from 'lucide-react';
+import { Code2, Play, X } from 'lucide-react';
 import { JavaCodeTrace } from './JavaCodeTrace';
 
 interface ProblemBriefModalProps {
   open: boolean;
   onClose: () => void;
   onPlaySample: (sampleIndex: 0 | 1) => void;
+  onOpenIde?: () => void;
 }
 
 export const ProblemBriefModal: React.FC<ProblemBriefModalProps> = ({
   open,
   onClose,
   onPlaySample,
+  onOpenIde,
 }) => {
   if (!open) return null;
 
@@ -192,9 +194,24 @@ export const ProblemBriefModal: React.FC<ProblemBriefModalProps> = ({
 
           {/* Full Reference Java Solution */}
           <section className="space-y-2">
-            <h3 className="font-display font-semibold text-base text-slate-950">
-              Reference Java Solution
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display font-semibold text-base text-slate-950">
+                Reference Java Solution
+              </h3>
+              {onOpenIde && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenIde();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer"
+                >
+                  <Code2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Open in 4-Language IDE (12 Tests)</span>
+                </button>
+              )}
+            </div>
             <JavaCodeTrace
               sums={[8, 9, 7]}
               pointers={[0, 0, 0]}

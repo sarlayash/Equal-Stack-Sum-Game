@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { AssessmentView } from './components/AssessmentView';
 import { BrandLogo } from './components/BrandLogo';
+import { CodingIdeView } from './components/CodingIdeView';
 import { CredentialVerifyModal } from './components/CredentialVerifyModal';
 import { CustomCaseModal } from './components/CustomCaseModal';
 import { DemoCredentialsModal } from './components/DemoCredentialsSection';
@@ -975,6 +976,18 @@ export default function App() {
               type="button"
               onClick={() => {
                 setLabPlaying(false);
+                setScreen('IDE');
+              }}
+              className={`hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                screen === 'IDE' ? 'text-slate-950 font-semibold' : ''
+              }`}
+            >
+              IDE
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLabPlaying(false);
                 setScreen('BLUEPRINT');
               }}
               className={`hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1128,6 +1141,18 @@ export default function App() {
           type="button"
           onClick={() => {
             setLabPlaying(false);
+            setScreen('IDE');
+          }}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'IDE' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          IDE (4 Langs)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLabPlaying(false);
             setScreen('BLUEPRINT');
           }}
           className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1196,6 +1221,7 @@ export default function App() {
             onStartCampaign={startContinueCampaign}
             onStartArcade={startArcade}
             onOpenLab={() => openLabWithLevel(CAMPAIGN_LEVELS[0])}
+            onOpenIde={() => setScreen('IDE')}
             onOpenLevels={() => setScreen('LEVELS')}
             onOpenProblem={() => setProblemOpen(true)}
             onOpenBlueprint={() => setScreen('BLUEPRINT')}
@@ -1213,6 +1239,13 @@ export default function App() {
             stats={stats}
             onSelectLevel={startCampaignLevel}
             onOpenCustom={() => setCustomOpen(true)}
+          />
+        )}
+
+        {screen === 'IDE' && (
+          <CodingIdeView
+            onPlaySample={handlePlaySample}
+            onOpenBlueprint={() => setScreen('BLUEPRINT')}
           />
         )}
 
@@ -1685,6 +1718,7 @@ export default function App() {
         open={problemOpen}
         onClose={() => setProblemOpen(false)}
         onPlaySample={handlePlaySample}
+        onOpenIde={() => setScreen('IDE')}
       />
 
       {/* Global Footer with Powered By Kapil branding & Live Date/Time */}
@@ -1704,6 +1738,16 @@ export default function App() {
               className="hover:text-slate-950 font-medium cursor-pointer"
             >
               30s Intro
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLabPlaying(false);
+                setScreen('IDE');
+              }}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              4-Lang IDE
             </button>
             <button
               type="button"

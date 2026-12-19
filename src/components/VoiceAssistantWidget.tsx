@@ -7,7 +7,7 @@ interface AssistantContext {
   sums: [number, number, number];
   optimalSum: number;
   levelTitle: string;
-  screen: 'TITLE' | 'LEVELS' | 'PLAYING' | 'ASSESSMENT' | 'MOCKS' | 'BLUEPRINT';
+  screen: 'TITLE' | 'LEVELS' | 'PLAYING' | 'ASSESSMENT' | 'MOCKS' | 'BLUEPRINT' | 'IDE';
 }
 
 interface VoiceAssistantWidgetProps {
