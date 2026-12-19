@@ -179,6 +179,62 @@ export function formatDateTime(date: Date | string): string {
   });
 }
 
+export const FOUNDER_NAME = 'Kapil';
+export const FOUNDER_TITLE = 'Founder & Program Director · Powered By Kapil';
+
+export const FOUNDER_NOTE_LANDING =
+  'Great engineers do not memorize solutions—they build intuition for invariants, complexity, and edge cases. I designed Equilibrium to turn the classic Equal Stack Sum greedy problem into a rigorous, hands-on engineering studio backed by real Java traces, industry-standard evaluation, and transparent credentials.';
+
+export const FOUNDER_NOTE_CERTIFICATE =
+  '“Mastery of algorithmic invariants reflects disciplined problem-solving. Congratulations on proving your skill with clarity and rigor.” — Kapil';
+
+export interface CategoryStrength {
+  category: McqCategory;
+  correct: number;
+  total: number;
+  percent: number;
+  insight: string;
+}
+
+const CATEGORY_INSIGHTS: Record<McqCategory, string> = {
+  'Core Rules': 'clear grasp of stack-top constraints and invariant boundaries',
+  'Dry Run': 'accurate step-by-step state tracing across multi-stack transitions',
+  'Greedy Proof': 'strong mathematical reasoning behind monotonic optimality',
+  Complexity: 'solid command of O(n1+n2+n3) runtime and O(1) auxiliary space tradeoffs',
+  'Java Code': 'production-aware Java implementation including overflow-safe `long` handling',
+  'Edge Cases': 'defensive validation of empty-stack termination and boundary limits',
+  'System Design': 'sound architectural thinking for scaling to K-stacks and high-throughput backends',
+};
+
+export function extractKeyStrengths(
+  categoryScores: Record<McqCategory, { correct: number; total: number }>,
+  maxCount = 4
+): { strengths: CategoryStrength[]; growthAreas: CategoryStrength[] } {
+  const ranked: CategoryStrength[] = (Object.entries(categoryScores) as Array<
+    [McqCategory, { correct: number; total: number }]
+  >)
+    .filter(([, stat]) => stat.total > 0)
+    .map(([category, stat]) => ({
+      category,
+      correct: stat.correct,
+      total: stat.total,
+      percent: Math.round((stat.correct / stat.total) * 100),
+      insight: CATEGORY_INSIGHTS[category],
+    }))
+    .sort((a, b) => b.percent - a.percent || b.correct - a.correct);
+
+  const strengths = ranked.filter((r) => r.percent >= 60).slice(0, maxCount);
+  if (strengths.length === 0 && ranked.length > 0) {
+    strengths.push(ranked[0]);
+  }
+  const growthAreas = ranked
+    .filter((r) => r.percent < 75 && !strengths.slice(0, 2).some((s) => s.category === r.category))
+    .slice(-2)
+    .reverse();
+
+  return { strengths, growthAreas };
+}
+
 export const ASSESSMENT_QUESTIONS: McqQuestion[] = [
   // --- Core Rules (3) ---
   {

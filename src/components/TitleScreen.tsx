@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowRight, Award, BookOpen, Code2, Eye, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, Code2, Eye, FileText, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
+import { FOUNDER_NAME, FOUNDER_NOTE_LANDING, FOUNDER_TITLE } from '../game/assessmentData';
 import { CAMPAIGN_LEVELS } from '../game/levels';
 import type { LearnerProfile } from '../game/storage';
 import type { SavedStats } from '../game/types';
@@ -272,6 +273,45 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
       {/* Main Screen QR Code for Mobile & Classroom Access */}
       <QrShareCard />
+
+      {/* Founder Note From Kapil */}
+      <section className="rounded-2xl bg-white border border-slate-200 border-l-4 border-l-slate-950 p-6 sm:p-8 shadow-xs">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+          <BrandLogo size="lg" />
+          <div className="flex-1 min-w-0 space-y-2.5">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-700">
+              Founder Note From {FOUNDER_NAME}
+            </p>
+            <blockquote className="font-display text-lg sm:text-xl font-medium text-slate-900 leading-relaxed">
+              “{FOUNDER_NOTE_LANDING}”
+            </blockquote>
+            <div className="pt-1 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="font-display font-bold text-sm text-slate-950">{FOUNDER_NAME}</p>
+                <p className="text-xs text-slate-500">{FOUNDER_TITLE}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onOpenDemoCredentials}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                >
+                  <FileText className="w-3.5 h-3.5 text-blue-700" />
+                  <span>Preview Demo LOR &amp; Cert</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenAssessment}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                >
+                  <Award className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Earn Certificate &amp; LOR</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Four Clean Mode Cards */}
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">

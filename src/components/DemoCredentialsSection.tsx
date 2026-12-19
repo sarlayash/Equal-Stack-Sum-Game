@@ -8,8 +8,10 @@ import {
 } from '../game/assessmentData';
 import {
   downloadCanvasAsPng,
+  ensureBrandLogoLoaded,
   renderBadgeCanvas,
   renderCertificateCanvas,
+  renderLorCanvas,
 } from '../game/certificateRenderer';
 
 interface DemoBadgeThumbProps {
@@ -23,9 +25,18 @@ const DemoBadgeThumb: React.FC<DemoBadgeThumbProps> = ({ record, selected, onSel
   const tier = getBadgeTier(record.percent);
 
   useEffect(() => {
+    let active = true;
     if (canvasRef.current) {
       renderBadgeCanvas(canvasRef.current, record);
     }
+    ensureBrandLogoLoaded().then((img) => {
+      if (active && img && canvasRef.current) {
+        renderBadgeCanvas(canvasRef.current, record, img);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [record]);
 
   return (
@@ -79,6 +90,7 @@ export const DemoCredentialsSection: React.FC<DemoCredentialsSectionProps> = ({
   const [previewName, setPreviewName] = useState(defaultName?.trim() || 'Demo Learner');
   const [previewOrg, setPreviewOrg] = useState(defaultOrg?.trim() || 'Sample Preview · Industry Track');
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [docTab, setDocTab] = useState<'cert' | 'lor'>('cert');
 
   useEffect(() => {
     if (defaultName?.trim()) {
@@ -101,16 +113,30 @@ export const DemoCredentialsSection: React.FC<DemoCredentialsSectionProps> = ({
   const selectedTier = getBadgeTier(selectedRecord.percent);
 
   const certCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lorCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const badgeCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
-    if (certCanvasRef.current) {
-      renderCertificateCanvas(certCanvasRef.current, selectedRecord);
-    }
-    if (badgeCanvasRef.current) {
-      renderBadgeCanvas(badgeCanvasRef.current, selectedRecord);
-    }
-  }, [selectedRecord]);
+    let active = true;
+    const drawAll = (img?: HTMLImageElement | null) => {
+      if (certCanvasRef.current) {
+        renderCertificateCanvas(certCanvasRef.current, selectedRecord, img);
+      }
+      if (lorCanvasRef.current) {
+        renderLorCanvas(lorCanvasRef.current, selectedRecord, img);
+      }
+      if (badgeCanvasRef.current) {
+        renderBadgeCanvas(badgeCanvasRef.current, selectedRecord, img);
+      }
+    };
+    drawAll();
+    ensureBrandLogoLoaded().then((img) => {
+      if (active && img) drawAll(img);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedRecord, docTab]);
 
   const handleDownloadDemoCert = () => {
     if (!certCanvasRef.current) return;
@@ -118,6 +144,11 @@ export const DemoCredentialsSection: React.FC<DemoCredentialsSectionProps> = ({
       certCanvasRef.current,
       `equilibrium-demo-certificate-${selectedTier.id}.png`
     );
+  };
+
+  const handleDownloadDemoLor = () => {
+    if (!lorCanvasRef.current) return;
+    downloadCanvasAsPng(lorCanvasRef.current, `equilibrium-demo-lor-${selectedTier.id}.png`);
   };
 
   const handleDownloadDemoBadge = () => {
@@ -196,25 +227,54 @@ export const DemoCredentialsSection: React.FC<DemoCredentialsSectionProps> = ({
         ))}
       </div>
 
-      {/* Selected Large Preview: Demo Certificate + Badge */}
+      {/* Selected Large Preview: Certificate | Letter of Recommendation + Badge */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
-            <span className="font-semibold text-slate-900">
-              {selectedTier.title} — Sample Certificate ({selectedRecord.score}/{selectedRecord.total})
-            </span>
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 font-semibold">
+              <button
+                type="button"
+                onClick={() => setDocTab('cert')}
+                className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                  docTab === 'cert'
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Certificate PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => setDocTab('lor')}
+                className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                  docTab === 'lor'
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                LOR (Signed by Kapil)
+              </button>
+            </div>
             <button
               type="button"
-              onClick={handleDownloadDemoCert}
+              onClick={docTab === 'cert' ? handleDownloadDemoCert : handleDownloadDemoLor}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950 text-white text-[11px] font-semibold hover:bg-slate-800 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download Sample PNG</span>
+              <span>{docTab === 'cert' ? 'Download Sample Cert' : 'Download Sample LOR'}</span>
             </button>
           </div>
           <canvas
             ref={certCanvasRef}
-            className="w-full h-auto rounded-xl border border-slate-200 bg-slate-50"
+            className={`w-full h-auto rounded-xl border border-slate-200 bg-slate-50 ${
+              docTab === 'cert' ? 'block' : 'hidden'
+            }`}
+          />
+          <canvas
+            ref={lorCanvasRef}
+            className={`w-full h-auto rounded-xl border border-slate-200 bg-white ${
+              docTab === 'lor' ? 'block' : 'hidden'
+            }`}
           />
         </div>
 

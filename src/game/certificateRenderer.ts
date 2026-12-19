@@ -1,9 +1,45 @@
+import brandLogoSrc from '../assets/images/brand_logo_clean.jpg';
 import {
+  BONUS_BADGES,
+  extractKeyStrengths,
   formatDateTime,
+  FOUNDER_NAME,
+  FOUNDER_NOTE_CERTIFICATE,
+  FOUNDER_TITLE,
   generateCredentialId,
   getBadgeTier,
   type AssessmentRecord,
 } from './assessmentData';
+
+let cachedLogoImg: HTMLImageElement | null = null;
+let logoLoadPromise: Promise<HTMLImageElement | null> | null = null;
+
+/**
+ * Loads and caches the official Equilibrium brand logo for synchronous
+ * canvas rendering inside Badges, Certificates, and Letters of Recommendation.
+ */
+export function ensureBrandLogoLoaded(): Promise<HTMLImageElement | null> {
+  if (typeof Image === 'undefined') return Promise.resolve(null);
+  if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) {
+    return Promise.resolve(cachedLogoImg);
+  }
+  if (logoLoadPromise) return logoLoadPromise;
+
+  logoLoadPromise = new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      cachedLogoImg = img;
+      resolve(img);
+    };
+    img.onerror = () => {
+      resolve(null);
+    };
+    img.src = brandLogoSrc;
+  });
+
+  return logoLoadPromise;
+}
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -26,48 +62,132 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function drawEquilibriumCrest(
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let line = '';
+  for (const w of words) {
+    const candidate = line ? `${line} ${w}` : w;
+    if (ctx.measureText(candidate).width > maxWidth && line) {
+      lines.push(line);
+      line = w;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawOfficialBrandLogo(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  scale: number
+  sizePx: number,
+  borderHex: string,
+  logoImg?: HTMLImageElement | null
 ) {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(scale, scale);
+  const img = logoImg ?? cachedLogoImg;
+  const half = sizePx / 2;
+  const radius = Math.round(sizePx * 0.22);
 
-  // Dark graphite circle medallion
-  ctx.beginPath();
-  ctx.arc(0, 0, 44, 0, Math.PI * 2);
-  ctx.fillStyle = '#14181F';
+  ctx.save();
+  // Soft frame ring behind logo
+  drawRoundedRect(ctx, cx - half - 4, cy - half - 4, sizePx + 8, sizePx + 8, radius + 3);
+  ctx.fillStyle = '#0E1624';
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#F59E0B';
+  ctx.strokeStyle = borderHex;
   ctx.stroke();
 
-  // Three balanced cargo bars (Cobalt, Amber, Teal)
-  const bars = [
-    { x: -24, color: '#2563EB' },
-    { x: -6, color: '#F59E0B' },
-    { x: 12, color: '#0D9488' },
-  ];
-  bars.forEach((b) => {
-    drawRoundedRect(ctx, b.x, -18, 12, 28, 3);
-    ctx.fillStyle = b.color;
+  if (img && img.complete && img.naturalWidth > 0) {
+    drawRoundedRect(ctx, cx - half, cy - half, sizePx, sizePx, radius);
+    ctx.clip();
+    ctx.drawImage(img, cx - half, cy - half, sizePx, sizePx);
+  } else {
+    // Crisp matching vector fallback while raster logo decodes
+    drawRoundedRect(ctx, cx - half, cy - half, sizePx, sizePx, radius);
+    ctx.fillStyle = '#0E1624';
     ctx.fill();
-  });
 
-  // Emerald lock baseline
-  drawRoundedRect(ctx, -27, 14, 54, 6, 3);
-  ctx.fillStyle = '#10B981';
+    const s = sizePx / 64;
+    ctx.translate(cx - half, cy - half);
+    ctx.scale(s, s);
+    drawRoundedRect(ctx, 11, 18, 11, 24, 2.5);
+    ctx.fillStyle = '#2563EB';
+    ctx.fill();
+    drawRoundedRect(ctx, 26.5, 18, 11, 24, 2.5);
+    ctx.fillStyle = '#F59E0B';
+    ctx.fill();
+    drawRoundedRect(ctx, 42, 18, 11, 24, 2.5);
+    ctx.fillStyle = '#0D9488';
+    ctx.fill();
+    drawRoundedRect(ctx, 9, 45, 46, 6, 3);
+    ctx.fillStyle = '#10B981';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** Crisp stylized signature stroke for Kapil */
+function drawKapilSignature(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  baselineY: number,
+  scale = 1,
+  color = '#0F172A'
+) {
+  ctx.save();
+  ctx.translate(cx, baselineY);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Expressive executive script flourish representing "Kapil"
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  // K vertical + diagonal strokes
+  ctx.moveTo(-64, -28);
+  ctx.lineTo(-70, 2);
+  ctx.moveTo(-42, -26);
+  ctx.quadraticCurveTo(-56, -12, -67, -10);
+  ctx.quadraticCurveTo(-54, -8, -46, 2);
+  // Flowing 'apil' cursive ribbon
+  ctx.moveTo(-42, -6);
+  ctx.bezierCurveTo(-34, -18, -22, -16, -24, -4);
+  ctx.bezierCurveTo(-26, 4, -14, 0, -10, -10);
+  ctx.bezierCurveTo(-8, -20, -2, -14, -4, 6);
+  ctx.moveTo(-2, -8);
+  ctx.bezierCurveTo(6, -20, 18, -14, 12, -2);
+  ctx.bezierCurveTo(18, 2, 24, -4, 28, -12);
+  ctx.bezierCurveTo(30, -16, 32, -2, 36, 0);
+  ctx.bezierCurveTo(44, 2, 54, -14, 58, -28);
+  ctx.bezierCurveTo(60, -34, 52, -10, 56, 0);
+  ctx.bezierCurveTo(60, 4, 70, 0, 78, -4);
+  ctx.stroke();
+
+  // Dot on 'i'
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(30, -21, 2.3, 0, Math.PI * 2);
   ctx.fill();
+
+  // Under-flourish swoop
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(29, 78, 216, 0.72)';
+  ctx.beginPath();
+  ctx.moveTo(-68, 9);
+  ctx.quadraticCurveTo(4, 15, 76, 5);
+  ctx.stroke();
 
   ctx.restore();
 }
 
 export function renderCertificateCanvas(
   canvas: HTMLCanvasElement,
-  record: AssessmentRecord
+  record: AssessmentRecord,
+  logoImg?: HTMLImageElement | null
 ): void {
   const W = 1600;
   const H = 1130;
@@ -82,16 +202,16 @@ export function renderCertificateCanvas(
     ? record.id
     : generateCredentialId(record.learnerName, record.score, record.issuedAtIso);
 
-  // Background — warm studio parchment-white
+  // Background — crisp studio white/platinum gradient
   const bgGrad = ctx.createLinearGradient(0, 0, W, H);
   bgGrad.addColorStop(0, '#FFFFFF');
-  bgGrad.addColorStop(0.5, '#F8FAFC');
+  bgGrad.addColorStop(0.55, '#F8FAFC');
   bgGrad.addColorStop(1, '#F1F5F9');
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
   // Subtle architectural grid lines
-  ctx.strokeStyle = 'rgba(20, 24, 31, 0.035)';
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.03)';
   ctx.lineWidth = 1;
   for (let gx = 40; gx < W; gx += 48) {
     ctx.beginPath();
@@ -109,7 +229,7 @@ export function renderCertificateCanvas(
   // Outer Frame Border
   drawRoundedRect(ctx, 36, 36, W - 72, H - 72, 24);
   ctx.lineWidth = 6;
-  ctx.strokeStyle = '#14181F';
+  ctx.strokeStyle = '#0F172A';
   ctx.stroke();
 
   // Inner Tier Accent Border
@@ -131,135 +251,165 @@ export function renderCertificateCanvas(
     ctx.fillRect(x, y, dx * 6, dy * 28);
   });
 
-  // Top Header Ribbon
-  drawEquilibriumCrest(ctx, W / 2, 152, 1.15);
+  // Official Bespoke Equilibrium Brand Logo
+  drawOfficialBrandLogo(ctx, W / 2, 134, 98, tier.accentHex, logoImg);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#475569';
-  ctx.font = '600 22px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('EQUILIBRIUM  ·  GREEDY ALGORITHM MASTERY', W / 2, 246);
+  ctx.font = '600 20px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('EQUILIBRIUM  ·  GREEDY ALGORITHM MASTERY  ·  POWERED BY KAPIL', W / 2, 218);
 
   ctx.fillStyle = '#0F172A';
-  ctx.font = '700 64px "Bricolage Grotesque", Georgia, serif';
-  ctx.fillText('Certificate of Achievement', W / 2, 330);
+  ctx.font = '700 60px "Bricolage Grotesque", Georgia, serif';
+  ctx.fillText('Certificate of Achievement', W / 2, 294);
 
   // Subtle divider line
   ctx.strokeStyle = tier.primaryHex;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 180, 366);
-  ctx.lineTo(W / 2 + 180, 366);
+  ctx.moveTo(W / 2 - 170, 324);
+  ctx.lineTo(W / 2 + 170, 324);
   ctx.stroke();
 
   ctx.fillStyle = '#475569';
-  ctx.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('This certifies that', W / 2, 424);
+  ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('This certifies that', W / 2, 372);
 
-  // Learner Name (auto-scaled if very long)
+  // Learner Name (auto-scaled if long)
   const displayName = record.learnerName.trim() || 'Learner';
-  let nameSize = 72;
+  let nameSize = 68;
   ctx.font = `700 ${nameSize}px "Bricolage Grotesque", Georgia, serif`;
-  while (ctx.measureText(displayName).width > W - 260 && nameSize > 36) {
+  while (ctx.measureText(displayName).width > W - 260 && nameSize > 34) {
     nameSize -= 4;
     ctx.font = `700 ${nameSize}px "Bricolage Grotesque", Georgia, serif`;
   }
   ctx.fillStyle = '#0F172A';
-  ctx.fillText(displayName, W / 2, 514);
+  ctx.fillText(displayName, W / 2, 456);
 
   // Name underline
   ctx.strokeStyle = '#CBD5E1';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 360, 540);
-  ctx.lineTo(W / 2 + 360, 540);
+  ctx.moveTo(W / 2 - 360, 480);
+  ctx.lineTo(W / 2 + 360, 480);
   ctx.stroke();
 
   if (record.learnerOrg) {
     ctx.fillStyle = '#64748B';
-    ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(record.learnerOrg, W / 2, 578);
+    ctx.font = '500 21px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(record.learnerOrg, W / 2, 514, W - 240);
   }
 
   // Achievement Body Copy
   ctx.fillStyle = '#334155';
-  ctx.font = '400 25px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '400 23px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(
     'has successfully completed the 25-Question Industry-Standard Assessment on',
     W / 2,
-    record.learnerOrg ? 632 : 614
+    record.learnerOrg ? 560 : 546
   );
 
   ctx.fillStyle = '#0F172A';
-  ctx.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '700 28px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(
     'Greedy Algorithm — Equal Stack Sum Problem & Java Implementation',
     W / 2,
-    record.learnerOrg ? 676 : 658
+    record.learnerOrg ? 600 : 586
   );
 
   // Score & Tier Strip Box
-  const stripY = 728;
-  drawRoundedRect(ctx, 210, stripY, W - 420, 128, 16);
+  const stripY = 642;
+  drawRoundedRect(ctx, 190, stripY, W - 380, 118, 16);
   ctx.fillStyle = '#0F172A';
   ctx.fill();
 
-  // 3 Metrics inside strip
   const metrics = [
     { label: 'SCORE', value: `${record.score} / ${record.total} (${record.percent}%)` },
     { label: 'BADGE EARNED', value: tier.title },
-    { label: 'COMPLETION TIME', value: `${Math.floor(record.durationSec / 60)}m ${record.durationSec % 60}s` },
+    {
+      label: 'COMPLETION TIME',
+      value: `${Math.floor(record.durationSec / 60)}m ${record.durationSec % 60}s`,
+    },
   ];
   metrics.forEach((m, idx) => {
-    const mx = 210 + ((W - 420) / 3) * (idx + 0.5);
+    const mx = 190 + ((W - 380) / 3) * (idx + 0.5);
     ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 16px "JetBrains Mono", monospace';
-    ctx.fillText(m.label, mx, stripY + 42);
+    ctx.font = '600 15px "JetBrains Mono", monospace';
+    ctx.fillText(m.label, mx, stripY + 40);
 
     ctx.fillStyle = idx === 1 ? '#FCD34D' : '#FFFFFF';
-    ctx.font = idx === 1 ? '700 26px "Bricolage Grotesque", sans-serif' : '700 30px "JetBrains Mono", monospace';
-    ctx.fillText(m.value, mx, stripY + 88);
+    ctx.font =
+      idx === 1
+        ? '700 25px "Bricolage Grotesque", sans-serif'
+        : '700 28px "JetBrains Mono", monospace';
+    ctx.fillText(m.value, mx, stripY + 84, (W - 380) / 3 - 36);
 
     if (idx < 2) {
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 1.5;
-      const sx = 210 + ((W - 420) / 3) * (idx + 1);
+      const sx = 190 + ((W - 380) / 3) * (idx + 1);
       ctx.beginPath();
-      ctx.moveTo(sx, stripY + 28);
-      ctx.lineTo(sx, stripY + 100);
+      ctx.moveTo(sx, stripY + 26);
+      ctx.lineTo(sx, stripY + 92);
       ctx.stroke();
     }
   });
 
-  // Footer: Issued Timestamp · Powered By Kapil Signature · Credential ID
-  const footY = 980;
+  // Founder Note From Kapil callout strip
+  const noteY = 788;
+  drawRoundedRect(ctx, 190, noteY, W - 380, 88, 12);
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fill();
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Accent bar on left of Founder Note
+  drawRoundedRect(ctx, 190, noteY, 8, 88, 4);
+  ctx.fillStyle = tier.primaryHex;
+  ctx.fill();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '600 13px "JetBrains Mono", monospace';
+  ctx.fillText('FOUNDER NOTE FROM KAPIL', W / 2, noteY + 28);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = 'italic 500 19px "Plus Jakarta Sans", Georgia, serif';
+  ctx.fillText(FOUNDER_NOTE_CERTIFICATE, W / 2, noteY + 62, W - 440);
+
+  // Footer: Issued Timestamp · Signed by Kapil · Credential ID
+  const footY = 988;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#64748B';
-  ctx.font = '600 15px "JetBrains Mono", monospace';
-  ctx.fillText('ISSUED ON (DATE & TIME)', 110, footY - 34);
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.fillText('ISSUED ON (DATE & TIME)', 110, footY - 32);
   ctx.fillStyle = '#0F172A';
-  ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(formatDateTime(record.issuedAtIso), 110, footY, 470);
+  ctx.font = '600 19px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(formatDateTime(record.issuedAtIso), 110, footY, 440);
 
+  // Signature center
+  drawKapilSignature(ctx, W / 2, footY - 22, 0.92, '#0F172A');
   ctx.textAlign = 'center';
   ctx.strokeStyle = '#94A3B8';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(W / 2 - 140, footY - 12);
-  ctx.lineTo(W / 2 + 140, footY - 12);
+  ctx.moveTo(W / 2 - 150, footY - 4);
+  ctx.lineTo(W / 2 + 150, footY - 4);
   ctx.stroke();
   ctx.fillStyle = '#0F172A';
-  ctx.font = '700 24px "Bricolage Grotesque", sans-serif';
-  ctx.fillText('Powered By Kapil', W / 2, footY + 22);
+  ctx.font = '700 22px "Bricolage Grotesque", sans-serif';
+  ctx.fillText(`${FOUNDER_NAME}  ·  Powered By Kapil`, W / 2, footY + 26);
   ctx.fillStyle = '#64748B';
-  ctx.font = '500 15px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Program Authority & Assessment Director', W / 2, footY + 46);
+  ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Founder & Program Director', W / 2, footY + 48);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#64748B';
-  ctx.font = '600 15px "JetBrains Mono", monospace';
-  ctx.fillText('CREDENTIAL ID', W - 110, footY - 34);
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.fillText('CREDENTIAL ID', W - 110, footY - 32);
   ctx.fillStyle = '#0F172A';
-  ctx.font = '700 22px "JetBrains Mono", monospace';
+  ctx.font = '700 21px "JetBrains Mono", monospace';
   ctx.fillText(credentialId, W - 110, footY, 320);
 
   // Diagonal Demo Watermark so sample previews cannot be mistaken for issued credentials
@@ -276,7 +426,6 @@ export function renderCertificateCanvas(
     ctx.fillText('SAMPLE ONLY · SCORE 60%+ TO EARN REAL CERTIFICATE', 0, 56);
     ctx.restore();
 
-    // Crisp corner sample ribbon badge
     ctx.save();
     drawRoundedRect(ctx, W - 308, 76, 224, 48, 12);
     ctx.fillStyle = '#BE123C';
@@ -289,7 +438,11 @@ export function renderCertificateCanvas(
   }
 }
 
-export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentRecord): void {
+export function renderBadgeCanvas(
+  canvas: HTMLCanvasElement,
+  record: AssessmentRecord,
+  logoImg?: HTMLImageElement | null
+): void {
   const S = 900;
   canvas.width = S;
   canvas.height = S;
@@ -304,18 +457,18 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
 
   ctx.clearRect(0, 0, S, S);
 
-  // Soft studio backdrop card
+  // Dark studio card
   drawRoundedRect(ctx, 24, 24, S - 48, S - 48, 48);
   ctx.fillStyle = '#0F172A';
   ctx.fill();
 
-  // Outer shield ring
   const cx = S / 2;
-  const cy = 370;
+  const cy = 376;
 
+  // Outer shield ring
   ctx.beginPath();
-  ctx.arc(cx, cy, 245, 0, Math.PI * 2);
-  const ringGrad = ctx.createLinearGradient(cx - 245, cy - 245, cx + 245, cy + 245);
+  ctx.arc(cx, cy, 246, 0, Math.PI * 2);
+  const ringGrad = ctx.createLinearGradient(cx - 246, cy - 246, cx + 246, cy + 246);
   ringGrad.addColorStop(0, tier.accentHex);
   ringGrad.addColorStop(0.5, tier.primaryHex);
   ringGrad.addColorStop(1, tier.secondaryHex);
@@ -336,13 +489,13 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Balanced blocks icon
-  drawEquilibriumCrest(ctx, cx, cy - 58, 1.45);
+  // Official Bespoke Equilibrium Brand Logo inside badge medallion
+  drawOfficialBrandLogo(ctx, cx, cy - 72, 118, tier.accentHex, logoImg);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = record.isDemo ? '#FB7185' : '#FCD34D';
-  ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.fillText(record.isDemo ? 'DEMO PREVIEW' : 'VERIFIED BADGE', cx, cy + 48);
+  ctx.font = '700 21px "JetBrains Mono", monospace';
+  ctx.fillText(record.isDemo ? 'DEMO PREVIEW' : 'VERIFIED BADGE', cx, cy + 44);
 
   ctx.fillStyle = '#FFFFFF';
   let titleSize = 36;
@@ -351,11 +504,11 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
     titleSize -= 2;
     ctx.font = `700 ${titleSize}px "Bricolage Grotesque", sans-serif`;
   }
-  ctx.fillText(tier.title, cx, cy + 96);
+  ctx.fillText(tier.title, cx, cy + 94);
 
   ctx.fillStyle = '#CBD5E1';
-  ctx.font = '700 28px "JetBrains Mono", monospace';
-  ctx.fillText(`${record.score}/${record.total} · ${record.percent}%`, cx, cy + 144);
+  ctx.font = '700 27px "JetBrains Mono", monospace';
+  ctx.fillText(`${record.score}/${record.total} · ${record.percent}%`, cx, cy + 142);
 
   // Learner Name & Footer
   ctx.fillStyle = '#FFFFFF';
@@ -365,15 +518,15 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
     nameSize -= 2;
     ctx.font = `700 ${nameSize}px "Bricolage Grotesque", sans-serif`;
   }
-  ctx.fillText(record.learnerName, cx, 692);
+  ctx.fillText(record.learnerName, cx, 696);
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = '500 20px "JetBrains Mono", monospace';
-  ctx.fillText(formatDateTime(record.issuedAtIso), cx, 740, 760);
+  ctx.fillText(formatDateTime(record.issuedAtIso), cx, 744, 760);
 
   ctx.fillStyle = '#F59E0B';
   ctx.font = '700 22px "Bricolage Grotesque", sans-serif';
-  ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, cx, 804, 760);
+  ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, cx, 808, 760);
 
   if (record.isDemo) {
     ctx.save();
@@ -384,6 +537,363 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 20px "JetBrains Mono", monospace';
     ctx.fillText('SAMPLE ONLY', cx, 87);
+    ctx.restore();
+  }
+}
+
+/**
+ * Renders a personalized Letter of Recommendation (1600×2070 portrait PNG,
+ * US Letter / print-ready proportion) signed by Kapil with exact assessment
+ * scores, auto-computed key strengths, bonus honors, and official brand logo.
+ */
+export function renderLorCanvas(
+  canvas: HTMLCanvasElement,
+  record: AssessmentRecord,
+  logoImg?: HTMLImageElement | null
+): void {
+  const W = 1600;
+  const H = 2070;
+  canvas.width = W;
+  canvas.height = H;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const tier = getBadgeTier(record.percent);
+  const credentialId = record.isDemo
+    ? record.id
+    : generateCredentialId(record.learnerName, record.score, record.issuedAtIso);
+  const { strengths, growthAreas } = extractKeyStrengths(record.categoryScores, 4);
+  const earnedBonuses = BONUS_BADGES.filter((b) => record.bonusBadgeIds.includes(b.id));
+  const learnerName = record.learnerName.trim() || 'Learner';
+  const durationLabel = `${Math.floor(record.durationSec / 60)}m ${record.durationSec % 60}s`;
+
+  // Crisp executive white paper background
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle top brand accent bar
+  const topGrad = ctx.createLinearGradient(0, 0, W, 0);
+  topGrad.addColorStop(0, '#0F172A');
+  topGrad.addColorStop(0.5, tier.primaryHex);
+  topGrad.addColorStop(1, '#F59E0B');
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, W, 20);
+
+  // Outer fine frame
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(42, 42, W - 84, H - 84);
+
+  // Letterhead: Official Equilibrium Brand Logo + Title + Reference ID
+  drawOfficialBrandLogo(ctx, 148, 152, 98, tier.accentHex, logoImg);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 38px "Bricolage Grotesque", sans-serif';
+  ctx.fillText('Equilibrium', 224, 142);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Greedy Algorithm Engineering Studio  ·  Powered By Kapil', 224, 174);
+
+  ctx.fillStyle = tier.primaryHex;
+  ctx.font = '600 15px "JetBrains Mono", monospace';
+  ctx.fillText('INDUSTRY-STANDARD COMPETENCY & CERTIFICATION TRACK', 224, 200);
+
+  // Right-aligned reference block
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#64748B';
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.fillText(`REF: ${credentialId}`, W - 98, 136);
+  ctx.fillText('OFFICIAL RECOMMENDATION', W - 98, 162);
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(formatDateTime(record.issuedAtIso), W - 98, 192, 420);
+
+  // Letterhead divider
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(98, 238);
+  ctx.lineTo(W - 98, 238);
+  ctx.stroke();
+
+  // Document Title Banner
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 48px "Bricolage Grotesque", Georgia, serif';
+  ctx.fillText('Letter of Recommendation', 98, 326);
+
+  ctx.fillStyle = tier.primaryHex;
+  ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(
+    `Verified Endorsement  ·  ${tier.title}${record.learnerOrg ? `  ·  ${record.learnerOrg}` : ''}`,
+    98,
+    364,
+    W - 196
+  );
+
+  // Formal Salutation
+  let y = 436;
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 24px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('To Whom It May Concern,', 98, y);
+
+  // Paragraph 1
+  y += 50;
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '400 23px "Plus Jakarta Sans", system-ui, sans-serif';
+  const tierPraise =
+    record.percent >= 92
+      ? 'extraordinary command of algorithmic rigor, production Java awareness, and invariant proofs'
+      : record.percent >= 80
+      ? 'strong analytical discipline, dependable trace accuracy, and solid complexity intuition'
+      : record.percent >= 60
+      ? 'verified proficiency in core greedy problem-solving and clean linear-time reasoning'
+      : 'committed initiative in tackling structured algorithmic evaluation and identifying growth areas';
+
+  const p1 = `It is my pleasure to recommend ${learnerName}${
+    record.learnerOrg ? ` (${record.learnerOrg})` : ''
+  } based on their evaluated performance in the Equilibrium 25-Question Industry-Standard Assessment on the Greedy Algorithm (Equal Stack Sum Problem & Java Implementation). Achieving a verified score of ${
+    record.score
+  } out of ${record.total} (${record.percent}%) in ${durationLabel}, ${learnerName} demonstrated ${tierPraise}, earning the distinction of ${
+    tier.title
+  }.`;
+
+  for (const ln of wrapLines(ctx, p1, W - 196)) {
+    ctx.fillText(ln, 98, y);
+    y += 37;
+  }
+
+  // Executive Metric Strip
+  y += 28;
+  const boxH = 122;
+  drawRoundedRect(ctx, 98, y, W - 196, boxH, 14);
+  ctx.fillStyle = '#0F172A';
+  ctx.fill();
+
+  const stats = [
+    { label: 'VERIFIED SCORE', value: `${record.score}/${record.total} (${record.percent}%)` },
+    { label: 'CREDENTIAL TIER', value: tier.title },
+    { label: 'ASSESSMENT TIME', value: durationLabel },
+    { label: 'CREDENTIAL ID', value: credentialId },
+  ];
+  const colW = (W - 196) / stats.length;
+  stats.forEach((s, idx) => {
+    const sx = 98 + colW * (idx + 0.5);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '600 13px "JetBrains Mono", monospace';
+    ctx.fillText(s.label, sx, y + 40);
+
+    ctx.fillStyle = idx === 1 ? '#FCD34D' : '#FFFFFF';
+    ctx.font =
+      idx === 1
+        ? '700 21px "Bricolage Grotesque", sans-serif'
+        : '700 23px "JetBrains Mono", monospace';
+    ctx.fillText(s.value, sx, y + 84, colW - 24);
+
+    if (idx < stats.length - 1) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.5;
+      const dx = 98 + colW * (idx + 1);
+      ctx.beginPath();
+      ctx.moveTo(dx, y + 26);
+      ctx.lineTo(dx, y + 96);
+      ctx.stroke();
+    }
+  });
+
+  // Key Strengths Section
+  y += boxH + 58;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 26px "Bricolage Grotesque", sans-serif';
+  ctx.fillText('Demonstrated Key Strengths', 98, y);
+
+  y += 18;
+  ctx.strokeStyle = tier.primaryHex;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(98, y);
+  ctx.lineTo(310, y);
+  ctx.stroke();
+
+  y += 28;
+  strengths.forEach((st) => {
+    drawRoundedRect(ctx, 98, y, W - 196, 86, 12);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Left accent dot bar
+    drawRoundedRect(ctx, 98, y, 8, 86, 4);
+    ctx.fillStyle = st.percent >= 90 ? '#059669' : st.percent >= 75 ? '#1D4ED8' : '#0F766E';
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(st.category, 128, y + 34);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '400 18px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(st.insight.charAt(0).toUpperCase() + st.insight.slice(1), 128, y + 65, W - 430);
+
+    // Right score badge + mini bar
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '700 21px "JetBrains Mono", monospace';
+    ctx.fillText(`${st.correct}/${st.total} (${st.percent}%)`, W - 126, y + 38);
+
+    const barW = 180;
+    const barX = W - 126 - barW;
+    drawRoundedRect(ctx, barX, y + 54, barW, 10, 5);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fill();
+    drawRoundedRect(ctx, barX, y + 54, Math.max(10, (st.percent / 100) * barW), 10, 5);
+    ctx.fillStyle = st.percent >= 90 ? '#059669' : st.percent >= 75 ? '#1D4ED8' : '#0F766E';
+    ctx.fill();
+
+    y += 102;
+  });
+
+  // Bonus Honors Row (when earned)
+  if (earnedBonuses.length > 0) {
+    y += 12;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '700 20px "Bricolage Grotesque", sans-serif';
+    ctx.fillText(
+      `Additional Mastery Honors: ${earnedBonuses.map((b) => b.title).join('  ·  ')}`,
+      98,
+      y + 20,
+      W - 196
+    );
+    y += 46;
+  } else {
+    y += 18;
+  }
+
+  // Closing Endorsement Paragraph
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1E293B';
+  ctx.font = '400 22px "Plus Jakarta Sans", system-ui, sans-serif';
+  const growthClause =
+    growthAreas.length > 0
+      ? ` Continued focus on ${growthAreas.map((g) => g.category).join(' and ')} will further elevate their engineering depth.`
+      : ' They achieved consistently strong accuracy across all seven evaluated engineering domains.';
+
+  const p2 = `Through the Equilibrium platform, candidates are evaluated against industry-style problem constraints (n ≤ 10⁴, positive integer weights up to 10⁵), invariant proofs, Java memory/overflow hygiene, and production-scale design tradeoffs.${growthClause} Based on their evaluated record, I confidently endorse ${learnerName} for internships, software engineering roles, and advanced DSA coursework aligned with Google and Microsoft problem-solving standards.`;
+
+  for (const ln of wrapLines(ctx, p2, W - 196)) {
+    ctx.fillText(ln, 98, y);
+    y += 35;
+  }
+
+  // Executive Sign-Off Footer Area (anchored cleanly at bottom)
+  const sigTopY = Math.max(y + 52, 1620);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Sincerely,', 98, sigTopY);
+
+  drawKapilSignature(ctx, 206, sigTopY + 86, 1.32, '#0F172A');
+
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(98, sigTopY + 114);
+  ctx.lineTo(470, sigTopY + 114);
+  ctx.stroke();
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 28px "Bricolage Grotesque", sans-serif';
+  ctx.fillText(FOUNDER_NAME, 98, sigTopY + 150);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(FOUNDER_TITLE, 98, sigTopY + 180);
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = '500 15px "JetBrains Mono", monospace';
+  ctx.fillText('Equilibrium — Greedy Algorithm Mastery Platform', 98, sigTopY + 208);
+
+  // Right-side official seal box with brand logo
+  const sealX = W - 266;
+  const sealY = sigTopY + 96;
+  drawRoundedRect(ctx, sealX - 168, sealY - 88, 336, 188, 16);
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fill();
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  drawOfficialBrandLogo(ctx, sealX - 102, sealY + 4, 82, tier.accentHex, logoImg);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = tier.primaryHex;
+  ctx.font = '700 13px "JetBrains Mono", monospace';
+  ctx.fillText('VERIFIED SEAL', sealX - 42, sealY - 26);
+
+  ctx.fillStyle = '#0F172A';
+  ctx.font = '700 18px "Bricolage Grotesque", sans-serif';
+  ctx.fillText('Equilibrium Certified', sealX - 42, sealY + 4);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.fillText(credentialId, sealX - 42, sealY + 32, 190);
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(record.isDemo ? 'Sample Preview' : 'Issued & Timestamped', sealX - 42, sealY + 58);
+
+  // Bottom legal/integrity footer strip
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(98, H - 106);
+  ctx.lineTo(W - 98, H - 106);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#64748B';
+  ctx.font = '500 14px "JetBrains Mono", monospace';
+  ctx.fillText(
+    `EQUILIBRIUM OFFICIAL LOR  ·  CREDENTIAL ID: ${credentialId}  ·  POWERED BY KAPIL  ·  ISSUED ${formatDateTime(
+      record.issuedAtIso
+    ).toUpperCase()}`,
+    W / 2,
+    H - 72,
+    W - 210
+  );
+
+  // Diagonal Demo Watermark if sample preview
+  if (record.isDemo) {
+    ctx.save();
+    ctx.translate(W / 2, H / 2 - 40);
+    ctx.rotate(-Math.PI / 8);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.095)';
+    ctx.font = '800 116px "Bricolage Grotesque", sans-serif';
+    ctx.fillText('DEMO PREVIEW', 0, 0);
+    ctx.font = '700 34px "JetBrains Mono", monospace';
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.15)';
+    ctx.fillText('SAMPLE ONLY · COMPLETE 25-MCQ TEST TO EARN REAL LOR', 0, 60);
+    ctx.restore();
+
+    ctx.save();
+    drawRoundedRect(ctx, W - 320, 48, 224, 48, 12);
+    ctx.fillStyle = '#BE123C';
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText('DEMO SAMPLE', W - 208, 79);
     ctx.restore();
   }
 }

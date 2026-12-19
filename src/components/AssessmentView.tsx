@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock,
   Download,
+  FileText,
   Flag,
   LogOut,
   Play,
@@ -28,8 +29,10 @@ import {
 } from '../game/assessmentData';
 import {
   downloadCanvasAsPng,
+  ensureBrandLogoLoaded,
   renderBadgeCanvas,
   renderCertificateCanvas,
+  renderLorCanvas,
 } from '../game/certificateRenderer';
 import { type LearnerProfile } from '../game/storage';
 import { DemoCredentialsSection } from './DemoCredentialsSection';
@@ -99,7 +102,9 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
   }, [profileResetToken]);
 
   const certCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const lorCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const badgeCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [resultDocTab, setResultDocTab] = useState<'cert' | 'lor'>('cert');
 
   // Live real-time date & time clock
   useEffect(() => {
@@ -118,15 +123,28 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
     return () => window.clearInterval(id);
   }, [phase]);
 
-  // Draw live PNG preview canvases on Results view
+  // Draw live PNG preview canvases on Results view (with official brand logo hydration)
   useEffect(() => {
     if (phase !== 'RESULTS' || !activeRecord) return;
-    if (certCanvasRef.current) {
-      renderCertificateCanvas(certCanvasRef.current, activeRecord);
-    }
-    if (badgeCanvasRef.current) {
-      renderBadgeCanvas(badgeCanvasRef.current, activeRecord);
-    }
+    let active = true;
+    const drawAll = (img?: HTMLImageElement | null) => {
+      if (certCanvasRef.current) {
+        renderCertificateCanvas(certCanvasRef.current, activeRecord, img);
+      }
+      if (lorCanvasRef.current) {
+        renderLorCanvas(lorCanvasRef.current, activeRecord, img);
+      }
+      if (badgeCanvasRef.current) {
+        renderBadgeCanvas(badgeCanvasRef.current, activeRecord, img);
+      }
+    };
+    drawAll();
+    ensureBrandLogoLoaded().then((img) => {
+      if (active && img) drawAll(img);
+    });
+    return () => {
+      active = false;
+    };
   }, [phase, activeRecord]);
 
   // Keyboard shortcuts during exam (A-D / 1-4 / Left / Right)
@@ -236,6 +254,12 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
     if (!certCanvasRef.current || !activeRecord) return;
     const slug = activeRecord.learnerName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     downloadCanvasAsPng(certCanvasRef.current, `equilibrium-certificate-${slug}.png`);
+  };
+
+  const handleDownloadLor = () => {
+    if (!lorCanvasRef.current || !activeRecord) return;
+    const slug = activeRecord.learnerName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    downloadCanvasAsPng(lorCanvasRef.current, `equilibrium-lor-${slug}.png`);
   };
 
   const handleDownloadBadge = () => {
@@ -721,14 +745,24 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2.5">
           {canDownloadCert && (
-            <button
-              type="button"
-              onClick={handleDownloadCertificate}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-semibold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
-            >
-              <Download className="w-4 h-4" />
-              <span>Certificate PNG</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleDownloadCertificate}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-semibold hover:bg-blue-600 cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-4 h-4" />
+                <span>Certificate PNG</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadLor}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-600 cursor-pointer whitespace-nowrap"
+              >
+                <FileText className="w-4 h-4" />
+                <span>LOR PNG (Signed)</span>
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -757,18 +791,49 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
         </div>
       </div>
 
-      {/* Live Preview Canvases: Certificate + Badge */}
+      {/* Live Preview Canvases: Certificate | LOR + Badge */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs px-1">
-            <span className="font-semibold text-slate-900">
-              {canDownloadCert ? 'Verified Certificate Preview (1600 × 1130 PNG)' : 'Score 60%+ to unlock Certificate'}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 font-semibold">
+              <button
+                type="button"
+                onClick={() => setResultDocTab('cert')}
+                className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                  resultDocTab === 'cert'
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                Certificate (1600×1130)
+              </button>
+              <button
+                type="button"
+                onClick={() => setResultDocTab('lor')}
+                className={`px-3 py-1 rounded-md cursor-pointer transition-colors ${
+                  resultDocTab === 'lor'
+                    ? 'bg-white text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                Letter of Recommendation
+              </button>
+            </div>
+            <span className="text-slate-500">
+              {canDownloadCert ? 'Signed by Kapil · Brand Logo Embedded' : 'Score 60%+ to unlock Certificate & LOR'}
             </span>
-            <span className="text-slate-500">Powered By Kapil</span>
           </div>
           <canvas
             ref={certCanvasRef}
-            className="w-full h-auto rounded-xl border border-slate-200 bg-slate-50"
+            className={`w-full h-auto rounded-xl border border-slate-200 bg-slate-50 ${
+              resultDocTab === 'cert' ? 'block' : 'hidden'
+            }`}
+          />
+          <canvas
+            ref={lorCanvasRef}
+            className={`w-full h-auto rounded-xl border border-slate-200 bg-white ${
+              resultDocTab === 'lor' ? 'block' : 'hidden'
+            }`}
           />
         </div>
 
