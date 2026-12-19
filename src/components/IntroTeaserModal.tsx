@@ -293,11 +293,11 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
       }}
     >
       <div
-        className="w-full max-w-3xl rounded-2xl bg-[#0F172A] text-white border border-slate-700 shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-3xl max-h-[92vh] rounded-2xl bg-[#0F172A] text-white border border-slate-700 shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-800">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-800">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="font-display font-bold text-base text-white whitespace-nowrap">
               Equilibrium — 30s Intro
@@ -345,18 +345,18 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
           </div>
         </div>
 
-        {/* Animated Visual Stage */}
-        <div className="relative px-6 py-8 sm:py-10 min-h-[290px] bg-gradient-to-b from-[#131C2B] to-[#0B1220] flex flex-col justify-between">
+        {/* Animated Visual Stage (scrollable fallback on very short viewports) */}
+        <div className="relative overflow-y-auto px-6 py-6 sm:py-8 bg-gradient-to-b from-[#131C2B] to-[#0B1220] flex flex-col gap-6">
           {/* Scene Index */}
           <div className="flex items-center justify-between text-xs font-mono text-slate-400">
             <span>SCENE {currentSceneIdx + 1} / {TEASER_SCENES.length}</span>
             <span className="tabular-nums">{fmtSec(elapsed)} / 0:30</span>
           </div>
 
-          {/* Live Animated 3-Stack Preview */}
-          <div className="my-5 grid grid-cols-3 gap-4 sm:gap-8 max-w-lg mx-auto w-full items-end h-[155px] relative">
+          {/* Live Animated 3-Stack Preview — generous vertical flow prevents any overlap */}
+          <div className="relative pt-4 pb-2 grid grid-cols-3 gap-4 sm:gap-8 max-w-lg mx-auto w-full items-end min-h-[218px]">
             {currentScene.highlightCol === 'equal' && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-[68px] h-1 rounded-full bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.85)] anim-beam-lock" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-[56px] h-1 rounded-full bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.85)] anim-beam-lock" />
             )}
 
             {[0, 1, 2].map((colIdx) => {
@@ -368,8 +368,8 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
                 colIdx === 0 ? 'crate-cobalt' : colIdx === 1 ? 'crate-amber' : 'crate-teal';
 
               return (
-                <div key={colIdx} className="flex flex-col items-center justify-end gap-1 h-full">
-                  <div className="flex flex-col items-center justify-end gap-1 flex-1 w-full">
+                <div key={colIdx} className="flex flex-col items-center justify-end gap-2.5">
+                  <div className="flex flex-col items-center justify-end gap-1.5 min-h-[158px] w-full">
                     {items.length === 0 ? (
                       <div className="w-20 h-11 rounded-md border-2 border-dashed border-rose-400/70 bg-rose-500/10 flex items-center justify-center font-mono text-[11px] font-bold text-rose-300">
                         EMPTY
@@ -388,7 +388,7 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
                     )}
                   </div>
                   <div
-                    className={`w-full rounded-lg py-1.5 px-2 text-center font-mono text-xs font-bold tabular-nums border ${
+                    className={`relative z-10 w-full rounded-lg py-1.5 px-2 text-center font-mono text-xs font-bold tabular-nums border whitespace-nowrap ${
                       isEqual
                         ? 'bg-emerald-950 border-emerald-400 text-emerald-300'
                         : isZero
@@ -405,9 +405,9 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
             })}
           </div>
 
-          {/* Synchronized Subtitle Headline */}
-          <div className="text-center space-y-1.5">
-            <p className="font-display text-xl sm:text-2xl font-bold text-white">
+          {/* Synchronized Subtitle Headline (strictly separated below stage) */}
+          <div className="pt-3 border-t border-slate-800/80 text-center space-y-1.5">
+            <p className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
               {currentScene.label[lang]}
             </p>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
@@ -417,7 +417,7 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
         </div>
 
         {/* Scrubber + Controls */}
-        <div className="px-5 py-4 bg-slate-900 border-t border-slate-800 space-y-3">
+        <div className="shrink-0 px-5 py-4 bg-slate-900 border-t border-slate-800 space-y-3">
           {/* Interactive Progress Bar */}
           <div
             role="slider"

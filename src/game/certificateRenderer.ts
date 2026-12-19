@@ -235,8 +235,8 @@ export function renderCertificateCanvas(
   ctx.font = '600 15px "JetBrains Mono", monospace';
   ctx.fillText('ISSUED ON (DATE & TIME)', 110, footY - 34);
   ctx.fillStyle = '#0F172A';
-  ctx.font = '600 21px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(formatDateTime(record.issuedAtIso), 110, footY);
+  ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(formatDateTime(record.issuedAtIso), 110, footY, 470);
 
   ctx.textAlign = 'center';
   ctx.strokeStyle = '#94A3B8';
@@ -258,7 +258,7 @@ export function renderCertificateCanvas(
   ctx.fillText('CREDENTIAL ID', W - 110, footY - 34);
   ctx.fillStyle = '#0F172A';
   ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.fillText(credentialId, W - 110, footY);
+  ctx.fillText(credentialId, W - 110, footY, 320);
 }
 
 export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentRecord): void {
@@ -339,11 +339,11 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = '500 20px "JetBrains Mono", monospace';
-  ctx.fillText(formatDateTime(record.issuedAtIso), cx, 740);
+  ctx.fillText(formatDateTime(record.issuedAtIso), cx, 740, 760);
 
   ctx.fillStyle = '#F59E0B';
   ctx.font = '700 22px "Bricolage Grotesque", sans-serif';
-  ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, cx, 804);
+  ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, cx, 804, 760);
 }
 
 export function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): void {

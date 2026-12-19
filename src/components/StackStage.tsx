@@ -109,7 +109,7 @@ export const StackStage: React.FC<StackStageProps> = ({
 
     const baseBlockHeight = hiddenCount > 0 ? 44 : 0;
     const gapTotal = Math.max(0, visibleCount - 1) * 4 + (hiddenCount > 0 ? 4 : 0);
-    const usablePx = Math.max(110, stageHeight - 40 - baseBlockHeight - gapTotal);
+    const usablePx = Math.max(100, stageHeight - 52 - baseBlockHeight - gapTotal);
 
     const rawWeights: number[] = [];
     for (let k = 0; k < visibleCount; k++) {
