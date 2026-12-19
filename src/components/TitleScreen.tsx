@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, BookOpen, Code2, Play, RotateCw, Star, Zap } from 'lucide-react';
 import { CAMPAIGN_LEVELS } from '../game/levels';
 import type { SavedStats } from '../game/types';
+import { QrShareCard } from './QrShareCard';
 
 interface TitleScreenProps {
   stats: SavedStats;
@@ -220,6 +221,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </p>
         </div>
       </section>
+
+      {/* Main Screen QR Code for Mobile & Classroom Access */}
+      <QrShareCard />
 
       {/* Three Clean Mode Cards */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
