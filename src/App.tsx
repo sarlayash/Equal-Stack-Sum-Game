@@ -27,6 +27,7 @@ import { JavaCodeTrace } from './components/JavaCodeTrace';
 import { LevelSelectView } from './components/LevelSelectView';
 import { MockExamsView } from './components/MockExamsView';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { PlacementBlueprintView } from './components/PlacementBlueprintView';
 import { ProblemBriefModal } from './components/ProblemBriefModal';
 import { ProfileControlsModal } from './components/ProfileControlsModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -815,7 +816,7 @@ export default function App() {
           </button>
 
           {/* Zone 2: Clean single-line text nav links */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+          <nav className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-slate-600">
             <button
               type="button"
               onClick={startContinueCampaign}
@@ -854,6 +855,18 @@ export default function App() {
               }`}
             >
               Lab
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLabPlaying(false);
+                setScreen('BLUEPRINT');
+              }}
+              className={`hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                screen === 'BLUEPRINT' ? 'text-slate-950 font-semibold' : ''
+              }`}
+            >
+              Blueprint
             </button>
             <button
               type="button"
@@ -984,6 +997,18 @@ export default function App() {
           type="button"
           onClick={() => {
             setLabPlaying(false);
+            setScreen('BLUEPRINT');
+          }}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'BLUEPRINT' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          Blueprint
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLabPlaying(false);
             setScreen('MOCKS');
           }}
           className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1039,6 +1064,7 @@ export default function App() {
             onOpenLab={() => openLabWithLevel(CAMPAIGN_LEVELS[0])}
             onOpenLevels={() => setScreen('LEVELS')}
             onOpenProblem={() => setProblemOpen(true)}
+            onOpenBlueprint={() => setScreen('BLUEPRINT')}
             onOpenMocks={() => setScreen('MOCKS')}
             onOpenAssessment={() => setScreen('ASSESSMENT')}
             onOpenDemoCredentials={() => setDemoOpen(true)}
@@ -1053,6 +1079,14 @@ export default function App() {
             stats={stats}
             onSelectLevel={startCampaignLevel}
             onOpenCustom={() => setCustomOpen(true)}
+          />
+        )}
+
+        {screen === 'BLUEPRINT' && (
+          <PlacementBlueprintView
+            onOpenLab={() => openLabWithLevel(currentLevel)}
+            onOpenMocks={() => setScreen('MOCKS')}
+            onOpenAssessment={() => setScreen('ASSESSMENT')}
           />
         )}
 
@@ -1533,6 +1567,16 @@ export default function App() {
               className="hover:text-slate-950 font-medium cursor-pointer"
             >
               30s Intro
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLabPlaying(false);
+                setScreen('BLUEPRINT');
+              }}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              Placement Blueprint
             </button>
             <button
               type="button"

@@ -18,6 +18,7 @@ interface TitleScreenProps {
   onOpenLab: () => void;
   onOpenLevels: () => void;
   onOpenProblem: () => void;
+  onOpenBlueprint: () => void;
   onOpenMocks: () => void;
   onOpenAssessment: () => void;
   onOpenDemoCredentials: () => void;
@@ -37,6 +38,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenLab,
   onOpenLevels,
   onOpenProblem,
+  onOpenBlueprint,
   onOpenMocks,
   onOpenAssessment,
   onOpenDemoCredentials,
@@ -132,6 +134,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 <Code2 className="w-4 h-4 text-teal-700" />
                 <span>Algorithm Lab</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenBlueprint}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <BookOpen className="w-4 h-4 text-blue-700" />
+                <span>Placement Blueprint</span>
               </button>
 
               <button
@@ -321,6 +332,32 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Placement Blueprint Highlight Banner */}
+      <section className="rounded-2xl bg-slate-950 text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <p className="text-xs text-slate-400 font-medium">
+            Placement Blueprint · Logic · Interactive Flowchart · Pseudocode
+          </p>
+          <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-balance">
+            Master why companies ask Equal Stack Sum and explore 16 verified practice problems.
+          </h2>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Step through the greedy flowchart synced line-by-line with pseudocode, review company OA patterns and
+            verified benchmark dates, and jump straight to curated GeeksforGeeks, HackerRank, and LeetCode links.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenBlueprint}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-950 text-sm font-semibold hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Open Placement Blueprint</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
       </section>
 
