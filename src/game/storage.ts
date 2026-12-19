@@ -1,0 +1,69 @@
+import type { LevelProgress, SavedStats } from './types';
+
+const STORAGE_KEY = 'equilibrium_greedy_game_v1';
+
+const DEFAULT_STATS: SavedStats = {
+  levelProgress: {},
+  arcadeHighScore: 0,
+  arcadeBestStreak: 0,
+  arcadeBestRound: 0,
+  totalBoxesRemoved: 0,
+  totalPuzzlesSolved: 0,
+  bestCombo: 0,
+  soundEnabled: true,
+  showGuideLine: true,
+};
+
+export function loadStats(): SavedStats {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_STATS };
+    const parsed = JSON.parse(raw) as Partial<SavedStats>;
+    return {
+      ...DEFAULT_STATS,
+      ...parsed,
+      levelProgress: parsed.levelProgress ?? {},
+    };
+  } catch {
+    return { ...DEFAULT_STATS };
+  }
+}
+
+export function saveStats(stats: SavedStats): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+export function recordLevelCompletion(
+  stats: SavedStats,
+  levelId: string,
+  stars: number,
+  score: number,
+  accuracy: number,
+  achievedSum: number,
+  boxesRemoved: number
+): SavedStats {
+  const prev: LevelProgress | undefined = stats.levelProgress[levelId];
+  const nextProgress: LevelProgress = {
+    completed: true,
+    stars: Math.max(prev?.stars ?? 0, stars),
+    bestScore: Math.max(prev?.bestScore ?? 0, score),
+    bestAccuracy: Math.max(prev?.bestAccuracy ?? 0, accuracy),
+    bestSum: Math.max(prev?.bestSum ?? -1, achievedSum),
+  };
+
+  const next: SavedStats = {
+    ...stats,
+    levelProgress: {
+      ...stats.levelProgress,
+      [levelId]: nextProgress,
+    },
+    totalBoxesRemoved: stats.totalBoxesRemoved + boxesRemoved,
+    totalPuzzlesSolved: stats.totalPuzzlesSolved + 1,
+  };
+  saveStats(next);
+  return next;
+}

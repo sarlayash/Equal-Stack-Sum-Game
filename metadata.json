@@ -1,0 +1,6 @@
+{
+  "name": "Equilibrium",
+  "description": "A precision greedy algorithm video game where you balance three weighted cargo stacks to reach the maximum possible equal sum.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
