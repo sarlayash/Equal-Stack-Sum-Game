@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   Code2,
   Copy,
   ExternalLink,
+  Lightbulb,
   Pause,
   Play,
   RotateCcw,
@@ -48,6 +50,16 @@ export const PlacementBlueprintView: React.FC<PlacementBlueprintViewProps> = ({
   // Filters
   const [recordFilter, setRecordFilter] = useState<'all' | 'Verified Benchmark' | 'OA / Interview Pattern'>('all');
   const [platformFilter, setPlatformFilter] = useState<'All' | PlatformName>('All');
+
+  // Hints & Logic Flow disclosure state (no full code solutions)
+  const [expandedCompanies, setExpandedCompanies] = useState<Record<string, boolean>>({});
+  const [expandedProblems, setExpandedProblems] = useState<Record<string, boolean>>({});
+
+  const toggleCompanyLogic = (id: string) =>
+    setExpandedCompanies((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const toggleProblemLogic = (id: string) =>
+    setExpandedProblems((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const activeSample = useMemo(
     () => FLOWCHART_SAMPLES.find((s) => s.id === sampleId) ?? FLOWCHART_SAMPLES[0],
@@ -752,76 +764,133 @@ export const PlacementBlueprintView: React.FC<PlacementBlueprintViewProps> = ({
                 Past Questions &amp; Company Pattern Archive
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Verified benchmark dates are clearly separated from recurring company OA / interview patterns reported
-                across placement drives—no fabricated leak dates.
+                Verified benchmark dates are clearly separated from recurring company OA / interview patterns. Expand any
+                card for hints and step-by-step logic flow—no full code solutions shown.
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-200/80 text-xs font-semibold">
-              {(
-                [
-                  { id: 'all', label: 'All Entries' },
-                  { id: 'Verified Benchmark', label: 'Verified Dates' },
-                  { id: 'OA / Interview Pattern', label: 'Company Patterns' },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setRecordFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-md cursor-pointer whitespace-nowrap transition-colors ${
-                    recordFilter === f.id
-                      ? 'bg-white text-slate-950 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-950'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-200/80 text-xs font-semibold">
+                {(
+                  [
+                    { id: 'all', label: 'All Entries' },
+                    { id: 'Verified Benchmark', label: 'Verified Dates' },
+                    { id: 'OA / Interview Pattern', label: 'Company Patterns' },
+                  ] as const
+                ).map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setRecordFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-md cursor-pointer whitespace-nowrap transition-colors ${
+                      recordFilter === f.id
+                        ? 'bg-white text-slate-950 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-950'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const allOpen = filteredCompanies.every((c) => expandedCompanies[c.id]);
+                  const next: Record<string, boolean> = { ...expandedCompanies };
+                  filteredCompanies.forEach((c) => {
+                    next[c.id] = !allOpen;
+                  });
+                  setExpandedCompanies(next);
+                }}
+                className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              >
+                {filteredCompanies.every((c) => expandedCompanies[c.id])
+                  ? 'Collapse All Logic'
+                  : 'Expand All Logic'}
+              </button>
             </div>
           </div>
 
           <div className="space-y-4">
-            {filteredCompanies.map((entry) => (
-              <article
-                key={entry.id}
-                className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <div className="flex flex-wrap items-center gap-2 font-medium">
-                    <span className="font-semibold text-slate-950">{entry.company}</span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span>{entry.round}</span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span className="font-mono tabular-nums text-slate-700">{entry.timeframe}</span>
+            {filteredCompanies.map((entry) => {
+              const isOpen = !!expandedCompanies[entry.id];
+              return (
+                <article
+                  key={entry.id}
+                  className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div className="flex flex-wrap items-center gap-2 font-medium">
+                      <span className="font-semibold text-slate-950">{entry.company}</span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span>{entry.round}</span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span className="font-mono tabular-nums text-slate-700">{entry.timeframe}</span>
+                    </div>
+                    <span
+                      className={`text-[11px] font-semibold ${
+                        entry.recordType === 'Verified Benchmark' ? 'text-emerald-700' : 'text-blue-700'
+                      }`}
+                    >
+                      {entry.recordType}
+                    </span>
                   </div>
-                  <span
-                    className={`text-[11px] font-semibold ${
-                      entry.recordType === 'Verified Benchmark' ? 'text-emerald-700' : 'text-blue-700'
-                    }`}
-                  >
-                    {entry.recordType}
-                  </span>
-                </div>
 
-                <h3 className="font-display font-bold text-lg text-slate-950">
-                  {entry.problemTitle}
-                </h3>
+                  <h3 className="font-display font-bold text-lg text-slate-950">
+                    {entry.problemTitle}
+                  </h3>
 
-                <p className="text-sm text-slate-700 leading-relaxed">{entry.statement}</p>
+                  <p className="text-sm text-slate-700 leading-relaxed">{entry.statement}</p>
 
-                <div className="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
-                  <div className="md:col-span-8">
-                    <span className="font-semibold text-slate-900">Variation &amp; follow-up: </span>
-                    <span className="text-slate-600">{entry.variationAsked}</span>
+                  <div className="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+                    <div className="md:col-span-8">
+                      <span className="font-semibold text-slate-900">Variation &amp; follow-up: </span>
+                      <span className="text-slate-600">{entry.variationAsked}</span>
+                    </div>
+                    <div className="md:col-span-4 md:text-right font-mono text-slate-700 tabular-nums">
+                      {entry.expectedComplexity}
+                    </div>
                   </div>
-                  <div className="md:col-span-4 md:text-right font-mono text-slate-700 tabular-nums">
-                    {entry.expectedComplexity}
+
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[11px] text-slate-500">Source note: {entry.sourceNote}</p>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleCompanyLogic(entry.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-900 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+                      <span>{isOpen ? 'Hide Hints & Logic Flow' : 'Show Hints & Logic Flow'}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-slate-600 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
                   </div>
-                </div>
-                <p className="text-[11px] text-slate-500">Source note: {entry.sourceNote}</p>
-              </article>
-            ))}
+
+                  {isOpen && (
+                    <div className="pt-4 mt-2 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs sm:text-sm">
+                      <div className="lg:col-span-5 space-y-2">
+                        <p className="font-semibold text-slate-950">Hints (Think First)</p>
+                        <ul className="space-y-1.5 text-slate-700 leading-relaxed list-disc pl-4">
+                          {entry.hints.map((hint, idx) => (
+                            <li key={idx}>{hint}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="lg:col-span-7 space-y-2">
+                        <p className="font-semibold text-slate-950">Logic Flow (No Full Solution)</p>
+                        <ol className="space-y-1.5 text-slate-700 leading-relaxed list-decimal pl-5">
+                          {entry.logicFlow.map((step, idx) => (
+                            <li key={idx}>{step}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
@@ -835,84 +904,137 @@ export const PlacementBlueprintView: React.FC<PlacementBlueprintViewProps> = ({
                 Similar Practice Problems ({filteredProblems.length})
               </h2>
               <p className="text-xs sm:text-sm text-slate-600">
-                Verified links across GeeksforGeeks, HackerRank, and LeetCode mapped by exact algorithmic pattern.
+                Verified GeeksforGeeks, HackerRank, and LeetCode links—each includes hints and step-by-step logic flow
+                only (no full code solutions).
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-200/80 text-xs font-semibold">
-              {(['All', 'GeeksforGeeks', 'HackerRank', 'LeetCode'] as const).map((plat) => (
-                <button
-                  key={plat}
-                  type="button"
-                  onClick={() => setPlatformFilter(plat)}
-                  className={`px-3 py-1.5 rounded-md cursor-pointer whitespace-nowrap transition-colors ${
-                    platformFilter === plat
-                      ? 'bg-white text-slate-950 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-950'
-                  }`}
-                >
-                  {plat}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-200/80 text-xs font-semibold">
+                {(['All', 'GeeksforGeeks', 'HackerRank', 'LeetCode'] as const).map((plat) => (
+                  <button
+                    key={plat}
+                    type="button"
+                    onClick={() => setPlatformFilter(plat)}
+                    className={`px-3 py-1.5 rounded-md cursor-pointer whitespace-nowrap transition-colors ${
+                      platformFilter === plat
+                        ? 'bg-white text-slate-950 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-950'
+                    }`}
+                  >
+                    {plat}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const allOpen = filteredProblems.every((p) => expandedProblems[p.id]);
+                  const next: Record<string, boolean> = { ...expandedProblems };
+                  filteredProblems.forEach((p) => {
+                    next[p.id] = !allOpen;
+                  });
+                  setExpandedProblems(next);
+                }}
+                className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              >
+                {filteredProblems.every((p) => expandedProblems[p.id])
+                  ? 'Collapse All Logic'
+                  : 'Expand All Logic'}
+              </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredProblems.map((prob) => (
-              <article
-                key={prob.id}
-                className="rounded-xl bg-white border border-slate-200 p-5 flex flex-col justify-between gap-3 hover:border-slate-400 transition-colors"
-              >
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span
-                      className={`font-semibold ${
-                        prob.platform === 'GeeksforGeeks'
-                          ? 'text-emerald-700'
-                          : prob.platform === 'HackerRank'
-                          ? 'text-teal-700'
-                          : 'text-amber-700'
-                      }`}
-                    >
-                      {prob.platform}
-                    </span>
-                    {prob.code && (
-                      <>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
-                        <span className="font-mono text-slate-700">{prob.code}</span>
-                      </>
-                    )}
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span>{prob.difficulty}</span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span>{prob.pattern}</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            {filteredProblems.map((prob) => {
+              const isOpen = !!expandedProblems[prob.id];
+              return (
+                <article
+                  key={prob.id}
+                  className="rounded-xl bg-white border border-slate-200 p-5 flex flex-col justify-between gap-3 hover:border-slate-400 transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span
+                        className={`font-semibold ${
+                          prob.platform === 'GeeksforGeeks'
+                            ? 'text-emerald-700'
+                            : prob.platform === 'HackerRank'
+                            ? 'text-teal-700'
+                            : 'text-amber-700'
+                        }`}
+                      >
+                        {prob.platform}
+                      </span>
+                      {prob.code && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="font-mono text-slate-700">{prob.code}</span>
+                        </>
+                      )}
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span>{prob.difficulty}</span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span>{prob.pattern}</span>
+                    </div>
+
+                    <h3 className="font-display font-bold text-base text-slate-950 leading-snug">
+                      {prob.title}
+                    </h3>
+
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {prob.whySimilar}
+                    </p>
                   </div>
 
-                  <h3 className="font-display font-bold text-base text-slate-950 leading-snug">
-                    {prob.title}
-                  </h3>
+                  {isOpen && (
+                    <div className="pt-3 border-t border-slate-200 space-y-3 text-xs">
+                      <div className="space-y-1.5">
+                        <p className="font-semibold text-slate-950">Hints</p>
+                        <ul className="space-y-1 text-slate-700 leading-relaxed list-disc pl-4">
+                          {prob.hints.map((hint, idx) => (
+                            <li key={idx}>{hint}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="space-y-1.5">
+                        <p className="font-semibold text-slate-950">Logic Flow (No Full Solution)</p>
+                        <ol className="space-y-1 text-slate-700 leading-relaxed list-decimal pl-5">
+                          {prob.logicFlow.map((step, idx) => (
+                            <li key={idx}>{step}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    </div>
+                  )}
 
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {prob.whySimilar}
-                  </p>
-                </div>
+                  <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => toggleProblemLogic(prob.id)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-900 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+                      <span>{isOpen ? 'Hide Hints & Logic' : 'Hints & Logic Flow'}</span>
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-slate-600 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-slate-400 truncate max-w-[70%]">
-                    {prob.url.replace(/^https?:\/\/(www\.)?/, '')}
-                  </span>
-                  <a
-                    href={prob.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 whitespace-nowrap shrink-0"
-                  >
-                    <span>Solve</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </article>
-            ))}
+                    <a
+                      href={prob.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 whitespace-nowrap shrink-0"
+                    >
+                      <span>Solve</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </section>
       )}
