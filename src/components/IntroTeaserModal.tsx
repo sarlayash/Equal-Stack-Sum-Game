@@ -13,9 +13,13 @@ import {
 } from 'lucide-react';
 import {
   downloadTeaserScript,
+  drawTeaserFrame,
   exportIntroVideo,
+  formatTeaserTime,
+  getTeaserSceneIndex,
   TEASER_SCENES,
   TEASER_TOTAL_SECONDS,
+  type TeaserExportLang,
   type TeaserLang,
 } from '../game/introVideoExporter';
 
@@ -51,22 +55,31 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
   onStartPlay,
   onStartAssessment,
 }) => {
-  const [lang, setLang] = useState<TeaserLang>('en');
+  const [mode, setMode] = useState<TeaserExportLang>('both');
   const [isPlaying, setIsPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [speakingLang, setSpeakingLang] = useState<TeaserLang | null>(null);
 
   // Video export state
-  const [exportingLang, setExportingLang] = useState<TeaserLang | null>(null);
+  const [exportingLang, setExportingLang] = useState<TeaserExportLang | null>(null);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const exportAudioCtxRef = useRef<AudioContext | null>(null);
 
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const lastSpokenSceneRef = useRef<number>(-1);
-  const lastSpokenLangRef = useRef<TeaserLang>('en');
+  const lastSpokenModeRef = useRef<TeaserExportLang>('both');
+  const isSpeechActiveRef = useRef<boolean>(false);
+  const speechStartedAtRef = useRef<number>(0);
+  const speechTokenRef = useRef<number>(0);
 
   const stopSpeech = useCallback(() => {
+    speechTokenRef.current += 1;
+    isSpeechActiveRef.current = false;
+    setSpeakingLang(null);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -75,28 +88,81 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
   const cancelExport = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (exportAudioCtxRef.current) {
+      exportAudioCtxRef.current.close().catch(() => {});
+      exportAudioCtxRef.current = null;
+    }
     setExportingLang(null);
     setExportProgress(0);
   }, []);
 
-  const speakScene = useCallback(
-    (sceneIdx: number, targetLang: TeaserLang) => {
-      if (muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-      const scene = TEASER_SCENES[sceneIdx];
-      if (!scene) return;
+  const speakUtterance = useCallback(
+    (text: string, targetLang: TeaserLang, token: number, onFinish: () => void) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        onFinish();
+        return;
+      }
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(scene.voiceText[targetLang]);
+        const utter = new SpeechSynthesisUtterance(text);
         utter.lang = targetLang === 'hi' ? 'hi-IN' : 'en-IN';
-        utter.rate = targetLang === 'hi' ? 0.96 : 1.02;
+        utter.rate = targetLang === 'hi' ? 0.9 : 0.96;
         const chosen = pickVoice(targetLang);
         if (chosen) utter.voice = chosen;
+        setSpeakingLang(targetLang);
+        utter.onend = () => {
+          if (speechTokenRef.current !== token) return;
+          onFinish();
+        };
+        utter.onerror = () => {
+          if (speechTokenRef.current !== token) return;
+          onFinish();
+        };
         window.speechSynthesis.speak(utter);
       } catch {
-        // Ignore TTS restrictions gracefully — subtitles remain visible
+        onFinish();
       }
     },
-    [muted]
+    []
+  );
+
+  const speakScene = useCallback(
+    (sceneIdx: number, targetMode: TeaserExportLang) => {
+      if (muted || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        isSpeechActiveRef.current = false;
+        setSpeakingLang(null);
+        return;
+      }
+      const scene = TEASER_SCENES[sceneIdx];
+      if (!scene) return;
+
+      window.speechSynthesis.cancel();
+      const token = speechTokenRef.current + 1;
+      speechTokenRef.current = token;
+      isSpeechActiveRef.current = true;
+      speechStartedAtRef.current = performance.now();
+
+      if (targetMode === 'both') {
+        // Play English in full first, then Hindi in full right after
+        speakUtterance(scene.voiceText.en, 'en', token, () => {
+          if (speechTokenRef.current !== token) return;
+          window.setTimeout(() => {
+            if (speechTokenRef.current !== token) return;
+            speakUtterance(scene.voiceText.hi, 'hi', token, () => {
+              if (speechTokenRef.current !== token) return;
+              isSpeechActiveRef.current = false;
+              setSpeakingLang(null);
+            });
+          }, 250);
+        });
+      } else {
+        speakUtterance(scene.voiceText[targetMode], targetMode, token, () => {
+          if (speechTokenRef.current !== token) return;
+          isSpeechActiveRef.current = false;
+          setSpeakingLang(null);
+        });
+      }
+    },
+    [muted, speakUtterance]
   );
 
   useEffect(() => {
@@ -129,11 +195,26 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
     };
   }, [open, stopSpeech, cancelExport]);
 
+  // Smooth timeline ticker that waits politely if voiceover is still finishing a sentence
   useEffect(() => {
     if (!open || !isPlaying) return;
     const id = window.setInterval(() => {
       setElapsed((prev) => {
+        const sceneIdx = getTeaserSceneIndex(prev);
+        const scene = TEASER_SCENES[sceneIdx];
         const next = prev + 0.1;
+
+        const maxHoldMs = mode === 'both' ? 26_000 : 18_000;
+        const stillReading =
+          !muted &&
+          isSpeechActiveRef.current &&
+          performance.now() - speechStartedAtRef.current < maxHoldMs;
+
+        // Hold right before the scene boundary until narration finishes completely
+        if (stillReading && next >= scene.endSec - 0.12) {
+          return scene.endSec - 0.12;
+        }
+
         if (next >= TEASER_TOTAL_SECONDS) {
           setIsPlaying(false);
           return TEASER_TOTAL_SECONDS;
@@ -142,14 +223,11 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
       });
     }, 100);
     return () => window.clearInterval(id);
-  }, [open, isPlaying]);
+  }, [open, isPlaying, muted, mode]);
 
-  const currentSceneIdx = Math.min(
-    TEASER_SCENES.length - 1,
-    Math.floor(Math.max(0, elapsed - 0.01) / 5)
-  );
-  const currentScene = TEASER_SCENES[currentSceneIdx];
+  const currentSceneIdx = getTeaserSceneIndex(elapsed);
 
+  // Trigger narration once per scene
   useEffect(() => {
     if (!open || !isPlaying) return;
     if (muted) {
@@ -158,18 +236,31 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
     }
     if (
       lastSpokenSceneRef.current !== currentSceneIdx ||
-      lastSpokenLangRef.current !== lang
+      lastSpokenModeRef.current !== mode
     ) {
       lastSpokenSceneRef.current = currentSceneIdx;
-      lastSpokenLangRef.current = lang;
-      speakScene(currentSceneIdx, lang);
+      lastSpokenModeRef.current = mode;
+      speakScene(currentSceneIdx, mode);
     }
-  }, [open, isPlaying, muted, currentSceneIdx, lang, speakScene, stopSpeech]);
+  }, [open, isPlaying, muted, currentSceneIdx, mode, speakScene, stopSpeech]);
+
+  // Draw live synchronized canvas preview matching the exported 720p video
+  useEffect(() => {
+    if (!open) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    drawTeaserFrame(ctx, canvas.width, canvas.height, elapsed, mode);
+  }, [open, elapsed, mode]);
 
   if (!open) return null;
 
   const progressPct = Math.min(100, (elapsed / TEASER_TOTAL_SECONDS) * 100);
-  const fmtSec = (s: number) => `0:${String(Math.min(30, Math.floor(s))).padStart(2, '0')}`;
+  const estRemainingSec = Math.max(
+    1,
+    Math.round(((100 - exportProgress) / 100) * TEASER_TOTAL_SECONDS)
+  );
 
   const handleTogglePlay = () => {
     if (elapsed >= TEASER_TOTAL_SECONDS) {
@@ -184,24 +275,25 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
     });
   };
 
-  const handleLangChange = (nextLang: TeaserLang) => {
-    setLang(nextLang);
+  const handleModeChange = (nextMode: TeaserExportLang) => {
+    setMode(nextMode);
     lastSpokenSceneRef.current = -1;
     if (isPlaying && !muted) {
-      speakScene(currentSceneIdx, nextLang);
+      speakScene(currentSceneIdx, nextMode);
       lastSpokenSceneRef.current = currentSceneIdx;
-      lastSpokenLangRef.current = nextLang;
+      lastSpokenModeRef.current = nextMode;
     }
   };
 
   const handleScrub = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    stopSpeech();
     setElapsed(ratio * TEASER_TOTAL_SECONDS);
     lastSpokenSceneRef.current = -1;
   };
 
-  const handleExportVideo = (targetLang: TeaserLang) => {
+  const handleExportVideo = (targetLang: TeaserExportLang) => {
     if (exportingLang) return;
     stopSpeech();
     setIsPlaying(false);
@@ -210,23 +302,51 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
     setExportingLang(targetLang);
     setExportProgress(0);
 
+    // Unlock AudioContext synchronously inside user gesture so Safari/Chrome record real audio
+    let unlockedCtx: AudioContext | null = null;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        unlockedCtx = new AudioCtx();
+        unlockedCtx.resume().catch(() => {});
+        exportAudioCtxRef.current = unlockedCtx;
+      }
+    } catch {
+      unlockedCtx = null;
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
 
-    exportIntroVideo(
+    void exportIntroVideo(
       targetLang,
       (pct) => setExportProgress(pct),
-      (filename) => {
+      (res) => {
+        if (exportAudioCtxRef.current) {
+          exportAudioCtxRef.current.close().catch(() => {});
+          exportAudioCtxRef.current = null;
+        }
         setExportingLang(null);
         abortRef.current = null;
-        setExportMessage(`Downloaded ${filename}`);
+        setExportMessage(
+          res.hasAudioTrack
+            ? `Downloaded ${res.filename} with soundtrack & chimes`
+            : `Downloaded ${res.filename} (video only — browser blocked audio track)`
+        );
       },
       (msg) => {
+        if (exportAudioCtxRef.current) {
+          exportAudioCtxRef.current.close().catch(() => {});
+          exportAudioCtxRef.current = null;
+        }
         setExportingLang(null);
         abortRef.current = null;
         setExportError(msg);
       },
-      controller.signal
+      controller.signal,
+      unlockedCtx
     );
   };
 
@@ -234,7 +354,7 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="30-second intro teaser"
+      aria-label="84-second bilingual intro teaser"
       className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
       onClick={() => {
         stopSpeech();
@@ -243,14 +363,14 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
       }}
     >
       <div
-        className="w-full max-w-3xl max-h-[92vh] rounded-2xl bg-[#0F172A] text-white border border-slate-700 shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-4xl max-h-[94vh] rounded-2xl bg-[#0F172A] text-white border border-slate-700 shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-800">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="font-display font-bold text-base text-white whitespace-nowrap">
-              Equilibrium — 30s Intro
+              Equilibrium — {formatTeaserTime(TEASER_TOTAL_SECONDS)} Intro
             </span>
             <span className="text-slate-600">·</span>
             <span className="text-xs text-amber-300 font-medium whitespace-nowrap">
@@ -262,21 +382,30 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
             <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold">
               <button
                 type="button"
-                onClick={() => handleLangChange('en')}
+                onClick={() => handleModeChange('en')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                  lang === 'en' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'
+                  mode === 'en' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 English
               </button>
               <button
                 type="button"
-                onClick={() => handleLangChange('hi')}
+                onClick={() => handleModeChange('hi')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                  lang === 'hi' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
+                  mode === 'hi' ? 'bg-amber-500 text-slate-950' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 हिन्दी
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeChange('both')}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  mode === 'both' ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                EN + हिन्दी
               </button>
             </div>
 
@@ -295,90 +424,42 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
           </div>
         </div>
 
-        {/* Animated Visual Stage (overlap-free flow) */}
-        <div className="relative overflow-y-auto px-6 py-6 sm:py-8 bg-gradient-to-b from-[#131C2B] to-[#0B1220] flex flex-col gap-6">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span>SCENE {currentSceneIdx + 1} / {TEASER_SCENES.length}</span>
-            <span className="tabular-nums">{fmtSec(elapsed)} / 0:30</span>
-          </div>
-
-          <div className="relative pt-4 pb-2 grid grid-cols-3 gap-4 sm:gap-8 max-w-lg mx-auto w-full items-end min-h-[218px]">
-            {currentScene.highlightCol === 'equal' && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-[56px] h-1 rounded-full bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.85)] anim-beam-lock" />
-            )}
-
-            {[0, 1, 2].map((colIdx) => {
-              const items = currentScene.stacks[colIdx];
-              const isHighlighted = currentScene.highlightCol === colIdx;
-              const isEqual = currentScene.highlightCol === 'equal';
-              const isZero = currentScene.highlightCol === 'zero' && items.length === 0;
-              const bgClass =
-                colIdx === 0 ? 'crate-cobalt' : colIdx === 1 ? 'crate-amber' : 'crate-teal';
-
-              return (
-                <div key={colIdx} className="flex flex-col items-center justify-end gap-2.5">
-                  <div className="flex flex-col items-center justify-end gap-1.5 min-h-[158px] w-full">
-                    {items.length === 0 ? (
-                      <div className="w-20 h-11 rounded-md border-2 border-dashed border-rose-400/70 bg-rose-500/10 flex items-center justify-center font-mono text-[11px] font-bold text-rose-300">
-                        EMPTY
-                      </div>
-                    ) : (
-                      items.map((val, k) => (
-                        <div
-                          key={`${currentSceneIdx}-${colIdx}-${k}`}
-                          className={`${bgClass} anim-crate-drop w-16 sm:w-20 h-6 sm:h-7 rounded flex items-center justify-center font-mono text-xs font-bold text-white transition-transform ${
-                            k === 0 && isHighlighted ? '-translate-y-1.5 ring-2 ring-amber-300' : ''
-                          }`}
-                        >
-                          {val}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  <div
-                    className={`relative z-10 w-full rounded-lg py-1.5 px-2 text-center font-mono text-xs font-bold tabular-nums border whitespace-nowrap ${
-                      isEqual
-                        ? 'bg-emerald-950 border-emerald-400 text-emerald-300'
-                        : isZero
-                        ? 'bg-rose-950 border-rose-400 text-rose-300'
-                        : isHighlighted
-                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                        : 'bg-slate-800/90 border-slate-700 text-slate-200'
-                    }`}
-                  >
-                    sum {currentScene.sums[colIdx]}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="pt-3 border-t border-slate-800/80 text-center space-y-1.5">
-            <p className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
-              {currentScene.label[lang]}
-            </p>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed">
-              {currentScene.voiceText[lang]}
-            </p>
+        {/* Exact 16:9 Canvas Stage matching the downloaded HD video */}
+        <div className="bg-[#090F1B] flex items-center justify-center overflow-hidden">
+          <div className="w-full max-w-[896px] aspect-video relative">
+            <canvas
+              ref={canvasRef}
+              width={1280}
+              height={720}
+              className="w-full h-full block"
+            />
           </div>
         </div>
 
-        {/* Scrubber + Controls + Video Download Row */}
-        <div className="shrink-0 px-5 py-4 bg-slate-900 border-t border-slate-800 space-y-3">
-          <div
-            role="slider"
-            aria-label="Teaser timeline"
-            aria-valuemin={0}
-            aria-valuemax={TEASER_TOTAL_SECONDS}
-            aria-valuenow={Math.round(elapsed)}
-            tabIndex={0}
-            onClick={handleScrub}
-            className="h-2 rounded-full bg-slate-800 cursor-pointer overflow-hidden"
-          >
+        {/* Controls + Video Download Row */}
+        <div className="shrink-0 px-5 py-3.5 bg-slate-900 border-t border-slate-800 space-y-2.5 overflow-y-auto">
+          <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+            <span className="whitespace-nowrap">
+              SCENE {currentSceneIdx + 1}/{TEASER_SCENES.length}
+            </span>
             <div
-              style={{ width: `${progressPct}%` }}
-              className="h-full bg-gradient-to-r from-blue-500 via-amber-400 to-emerald-400 transition-all duration-100"
-            />
+              role="slider"
+              aria-label="Teaser timeline"
+              aria-valuemin={0}
+              aria-valuemax={TEASER_TOTAL_SECONDS}
+              aria-valuenow={Math.round(elapsed)}
+              tabIndex={0}
+              onClick={handleScrub}
+              className="flex-1 h-2 rounded-full bg-slate-800 cursor-pointer overflow-hidden"
+            >
+              <div
+                style={{ width: `${progressPct}%` }}
+                className="h-full bg-gradient-to-r from-blue-500 via-amber-400 to-emerald-400 transition-all duration-100"
+              />
+            </div>
+            <span className="tabular-nums whitespace-nowrap">
+              {formatTeaserTime(elapsed)} / {formatTeaserTime(TEASER_TOTAL_SECONDS)}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -407,9 +488,18 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
                   });
                 }}
                 aria-label={muted ? 'Unmute voiceover' : 'Mute voiceover'}
-                className="p-2 rounded-lg border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-200 hover:text-white hover:bg-slate-800 cursor-pointer text-xs"
               >
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
+                <span>
+                  {muted
+                    ? 'Voice Off'
+                    : speakingLang === 'hi'
+                    ? 'Speaking Hindi'
+                    : speakingLang === 'en'
+                    ? 'Speaking English'
+                    : 'Voice On'}
+                </span>
               </button>
             </div>
 
@@ -442,10 +532,10 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
             </div>
           </div>
 
-          {/* Download Videos Row (English & Hindi) */}
+          {/* Download 84s Videos Row (English, Hindi & Bilingual EN+HI) */}
           <div className="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-slate-400 font-medium">Download 30s video:</span>
+              <span className="text-slate-400 font-medium">Download 1:24 video:</span>
               <button
                 type="button"
                 disabled={!!exportingLang}
@@ -462,11 +552,20 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-700 bg-slate-800 text-slate-100 font-semibold hover:bg-slate-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-amber-400" />
-                <span>Hindi Video (हिन्दी)</span>
+                <span>Hindi Video</span>
               </button>
               <button
                 type="button"
-                onClick={() => downloadTeaserScript(lang)}
+                disabled={!!exportingLang}
+                onClick={() => handleExportVideo('both')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-emerald-700/70 bg-emerald-950/60 text-emerald-100 font-semibold hover:bg-emerald-900/70 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <span>EN + हिन्दी</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadTeaserScript(mode)}
                 className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-slate-400 hover:text-white cursor-pointer whitespace-nowrap"
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -477,7 +576,13 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
             {exportingLang && (
               <div className="flex items-center gap-2 font-mono text-[11px] text-amber-300 tabular-nums">
                 <span>
-                  Rendering {exportingLang === 'hi' ? 'Hindi' : 'English'} {exportProgress}%
+                  Recording{' '}
+                  {exportingLang === 'hi'
+                    ? 'Hindi'
+                    : exportingLang === 'both'
+                    ? 'EN + HI'
+                    : 'English'}{' '}
+                  {exportProgress}% · ~{formatTeaserTime(estRemainingSec)} left
                 </span>
                 <button
                   type="button"
@@ -500,8 +605,9 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
               <span className="text-rose-400 text-[11px] font-medium">{exportError}</span>
             )}
           </div>
-          <p className="text-[10px] text-slate-500">
-            Downloaded video includes animated 720p visuals, synchronized {lang === 'hi' ? 'Hindi' : 'English'} subtitles &amp; scene chimes. Use Play above or the Voice Assistant for live spoken narration.
+
+          <p className="text-[10.5px] text-slate-400 leading-relaxed">
+            Downloaded 720p videos now include a continuous audible soundtrack, scene chimes &amp; burned-in subtitles (browsers block capturing built-in SpeechSynthesis into recorded video files). Use <strong>Play</strong> above in <strong>EN + हिन्दी</strong> mode to hear full spoken English and Hindi narration in every scene without cutoffs.
           </p>
         </div>
       </div>

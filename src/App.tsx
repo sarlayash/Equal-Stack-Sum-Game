@@ -1737,7 +1737,7 @@ export default function App() {
               onClick={() => setTeaserOpen(true)}
               className="hover:text-slate-950 font-medium cursor-pointer"
             >
-              30s Intro
+              Intro (1:24)
             </button>
             <button
               type="button"
@@ -1814,7 +1814,7 @@ export default function App() {
         </div>
       </footer>
 
-      {/* 30s Bilingual Intro Teaser Modal (English & Hindi) */}
+      {/* 84s (1:24) Bilingual Intro Teaser Modal (English & Hindi) */}
       <IntroTeaserModal
         open={teaserOpen}
         onClose={() => setTeaserOpen(false)}

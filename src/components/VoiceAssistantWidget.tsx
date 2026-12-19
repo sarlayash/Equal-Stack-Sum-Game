@@ -141,9 +141,9 @@ function buildReply(
     return {
       text:
         lang === 'hi'
-          ? '30-सेकंड इंट्रो खोलकर आप सीधे अंग्रेज़ी और हिन्दी दोनों भाषाओं में वीडियो डाउनलोड कर सकते हैं।'
-          : 'Open the 30s Intro modal to play live narration and download the full 30-second animated intro video in both English and Hindi.',
-      action: { label: lang === 'hi' ? '30s इंट्रो खोलें' : 'Open 30s Intro', handler: 'teaser' },
+          ? '1:24 (84-सेकंड) इंट्रो खोलकर आप अंग्रेज़ी, हिन्दी या EN + हिन्दी दोनों में पूरी आवाज़ सुन सकते हैं और ऑडियो साउंडट्रैक के साथ वीडियो डाउनलोड कर सकते हैं।'
+          : 'Open the 1:24 (84-second) Intro modal to hear complete English and Hindi narration for every scene and download the video with soundtrack and chimes.',
+      action: { label: lang === 'hi' ? '1:24 इंट्रो खोलें' : 'Open 1:24 Intro', handler: 'teaser' },
     };
   }
 

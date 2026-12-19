@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowRight, Award, BookOpen, ClipboardCheck, Code2, Eye, FileText, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
 import { FOUNDER_NAME, FOUNDER_NOTE_LANDING, FOUNDER_TITLE } from '../game/assessmentData';
 import { CAMPAIGN_LEVELS } from '../game/levels';
 import type { LearnerProfile } from '../game/storage';
 import type { SavedStats } from '../game/types';
-import heroBayImg from '../assets/images/foundry_bay_hero_1797649194205.jpg';
 import { BrandLogo } from './BrandLogo';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { HeroIntroVideo } from './HeroIntroVideo';
 import { PWAInstallButton } from './PWAInstallButton';
 import { QrShareCard } from './QrShareCard';
 
@@ -32,8 +32,6 @@ interface TitleScreenProps {
   onPlaySample: (sampleIndex: 0 | 1) => void;
 }
 
-const HERO_IMG_SRC = heroBayImg;
-
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
   profile,
@@ -55,8 +53,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenTeaser,
   onPlaySample,
 }) => {
-  const [heroError, setHeroError] = useState(false);
-
   const totalStars = Object.values(stats.levelProgress).reduce((acc, p) => acc + p.stars, 0);
   const maxStars = CAMPAIGN_LEVELS.length * 3;
   const completedCount = Object.values(stats.levelProgress).filter((p) => p.completed).length;
@@ -106,7 +102,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-950 text-white text-sm font-semibold hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
               >
                 <Film className="w-4 h-4 text-amber-400" />
-                <span>30s Intro (EN / हिन्दी)</span>
+                <span>Intro 1:24 (EN / हिन्दी)</span>
               </button>
 
               <button
@@ -242,45 +238,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </div>
 
-        {/* Right: Generated Architectural Foundry Bay Visual */}
-        <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-[0_12px_36px_rgba(15,23,42,0.08)] min-h-[260px] lg:min-h-[410px]">
-          {!heroError ? (
-            <img
-              src={HERO_IMG_SRC}
-              alt="Sunlit architectural freight bay with cobalt, amber, and teal cargo stacks on floor scales"
-              referrerPolicy="no-referrer"
-              onError={() => setHeroError(true)}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-slate-100 via-blue-50 to-amber-50 flex items-center justify-center p-8">
-              <div className="grid grid-cols-3 gap-4 items-end">
-                <div className="w-16 h-32 rounded-lg crate-cobalt" />
-                <div className="w-16 h-40 rounded-lg crate-amber" />
-                <div className="w-16 h-28 rounded-lg crate-teal" />
-              </div>
-            </div>
-          )}
-
-          {/* Subtle bottom scrim caption */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent p-5 text-white flex items-end justify-between gap-4">
-            <div>
-              <p className="font-display font-semibold text-base">
-                Three bays. One optimal equilibrium.
-              </p>
-              <p className="text-xs text-slate-200/90 mt-0.5 tabular-nums">
-                Keyboard ready: press 1, 2, or 3 to pop · Z to undo · H for hint
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenLevels}
-              className="px-3 py-1.5 rounded-lg bg-white/95 text-slate-900 text-xs font-semibold hover:bg-white transition-colors shrink-0 cursor-pointer whitespace-nowrap"
-            >
-              10 Levels
-            </button>
-          </div>
-        </div>
+        {/* Right: Live English-Only Animated Intro Video (1:24) */}
+        <HeroIntroVideo onOpenTeaser={onOpenTeaser} onOpenLevels={onOpenLevels} />
       </section>
 
       {/* Full-width 4-column Progress & Mode Strip */}

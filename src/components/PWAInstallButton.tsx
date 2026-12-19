@@ -257,8 +257,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                       <em>System Settings → Accessibility → Spoken Content → System Voice</em>.
                     </p>
                     <p>
-                      • Exported 30s intro videos save as <strong>MP4</strong> (QuickTime-ready on
-                      Safari) or <strong>WebM</strong> (Chrome/Edge).
+                      • Exported 84s intro videos save as <strong>MP4</strong> (QuickTime-ready on
+                      Safari) or <strong>WebM</strong> (Chrome/Edge) with audible soundtrack &amp; chimes.
                     </p>
                   </div>
                 </div>
