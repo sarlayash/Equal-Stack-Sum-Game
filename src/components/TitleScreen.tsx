@@ -6,6 +6,7 @@ import type { LearnerProfile } from '../game/storage';
 import type { SavedStats } from '../game/types';
 import heroBayImg from '../assets/images/foundry_bay_hero_1797649194205.jpg';
 import { BrandLogo } from './BrandLogo';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { PWAInstallButton } from './PWAInstallButton';
 import { QrShareCard } from './QrShareCard';
 
@@ -13,6 +14,9 @@ interface TitleScreenProps {
   stats: SavedStats;
   profile: LearnerProfile | null;
   liveDateTime: string;
+  onGoogleSignIn: () => void | Promise<void>;
+  authBusy?: boolean;
+  authError?: string | null;
   onStartCampaign: () => void;
   onStartArcade: () => void;
   onOpenLab: () => void;
@@ -33,6 +37,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
   profile,
   liveDateTime,
+  onGoogleSignIn,
+  authBusy = false,
+  authError = null,
   onStartCampaign,
   onStartArcade,
   onOpenLab,
@@ -148,10 +155,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onOpenDemoCredentials}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-sm font-semibold hover:bg-amber-100 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-sm font-semibold hover:bg-emerald-100 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Eye className="w-4 h-4 text-amber-700" />
-                <span>Demo Badges &amp; Certs</span>
+                <Eye className="w-4 h-4 text-emerald-700" />
+                <span>Preview Badges &amp; Certs</span>
               </button>
 
               <PWAInstallButton />
@@ -160,16 +167,43 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
               <span className="font-mono tabular-nums">{liveDateTime}</span>
               <span aria-hidden="true" className="text-slate-300">·</span>
-              <button
-                type="button"
-                onClick={onOpenProfile}
-                className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 cursor-pointer"
-              >
-                <User className="w-3 h-3" />
-                <span>
-                  {profile ? `${profile.name} (Log Off / Reset)` : 'Learner Profile / Reset'}
-                </span>
-              </button>
+              {profile?.provider === 'google' ? (
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 hover:text-blue-700 cursor-pointer"
+                >
+                  {profile.photoURL ? (
+                    <img
+                      src={profile.photoURL}
+                      alt={profile.name}
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 rounded-full object-cover border border-emerald-300"
+                    />
+                  ) : (
+                    <User className="w-3 h-3" />
+                  )}
+                  <span>{profile.name} (Google Verified)</span>
+                </button>
+              ) : (
+                <>
+                  <GoogleSignInButton
+                    variant="compact"
+                    label="Sign in with Google"
+                    onClick={onGoogleSignIn}
+                    loading={authBusy}
+                    error={authError}
+                  />
+                  <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 cursor-pointer"
+                  >
+                    <User className="w-3 h-3" />
+                    <span>{profile ? `${profile.name} (Log Off / Reset)` : 'Profile / Reset'}</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
 

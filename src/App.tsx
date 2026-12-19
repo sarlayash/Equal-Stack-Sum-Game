@@ -40,6 +40,19 @@ import type { MockAttemptRecord } from './game/mockExamsData';
 import { extractVerifyTokenFromInput } from './game/verification';
 import { soundEngine } from './game/audio';
 import {
+  consumeGoogleRedirectResult,
+  deleteCloudUserData,
+  formatAuthError,
+  loadCredentialsFromCloud,
+  saveCredentialToCloud,
+  saveMockToCloud,
+  signInWithGoogle,
+  signOutGoogle,
+  subscribeAuthState,
+  syncUserProfileToCloud,
+  userToLearnerProfile,
+} from './game/firebase';
+import {
   buildCustomLevel,
   formatNum,
   generateArcadePuzzle,
@@ -127,6 +140,8 @@ export default function App() {
   const [mockHistory, setMockHistory] = useState<MockAttemptRecord[]>(() => loadMockHistory());
   const [profileResetToken, setProfileResetToken] = useState(0);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Modals & Live Clock
   const [problemOpen, setProblemOpen] = useState(false);
@@ -744,40 +759,131 @@ export default function App() {
 
   const handleSaveProfile = useCallback(
     (name: string, org?: string) => {
-      const saved = saveLearnerProfile({
-        name,
-        org,
-        signedInAtIso: new Date().toISOString(),
+      setProfile((prev) => {
+        const saved = saveLearnerProfile({
+          ...prev,
+          name,
+          org,
+          signedInAtIso: prev?.signedInAtIso || new Date().toISOString(),
+          provider: prev?.provider === 'google' ? 'google' : 'guest',
+        });
+        if (saved.uid) {
+          void syncUserProfileToCloud(saved);
+        }
+        showNotice(`Profile saved for ${saved.name}.`);
+        return saved;
       });
-      setProfile(saved);
-      showNotice(`Signed in as ${saved.name}.`);
     },
     [showNotice]
   );
 
-  const handleRecordCreated = useCallback((record: AssessmentRecord) => {
-    const nextHistory = saveAssessmentRecord(record);
-    setAssessmentHistory(nextHistory);
-  }, []);
+  const hydrateFromGoogleUser = useCallback(
+    async (user: import('firebase/auth').User, announce = false) => {
+      const existing = loadLearnerProfile();
+      const merged = saveLearnerProfile(userToLearnerProfile(user, existing));
+      setProfile(merged);
+      setAuthError(null);
+      void syncUserProfileToCloud(merged);
 
-  const handleRecordMockAttempt = useCallback((attempt: MockAttemptRecord) => {
-    const nextHistory = saveMockAttempt(attempt);
-    setMockHistory(nextHistory);
-  }, []);
+      const cloudCreds = await loadCredentialsFromCloud(user.uid);
+      if (cloudCreds.length > 0) {
+        setAssessmentHistory((local) => {
+          const seen = new Set(local.map((r) => `${r.id}_${r.issuedAtIso}`));
+          const combined = [...local];
+          for (const rec of cloudCreds) {
+            const key = `${rec.id}_${rec.issuedAtIso}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              combined.push({ ...rec, isDemo: false });
+            }
+          }
+          combined.sort((a, b) => b.issuedAtIso.localeCompare(a.issuedAtIso));
+          return combined.slice(0, 20);
+        });
+      }
+      if (announce) {
+        showNotice(`Signed in with Google as ${merged.name}.`);
+      }
+    },
+    [showNotice]
+  );
+
+  useEffect(() => {
+    let active = true;
+    consumeGoogleRedirectResult().then((redirectUser) => {
+      if (active && redirectUser) {
+        void hydrateFromGoogleUser(redirectUser, true);
+      }
+    });
+    const unsubscribe = subscribeAuthState((user) => {
+      if (!active || !user) return;
+      void hydrateFromGoogleUser(user, false);
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [hydrateFromGoogleUser]);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const user = await signInWithGoogle();
+      if (user) {
+        await hydrateFromGoogleUser(user, true);
+      }
+    } catch (err) {
+      setAuthError(formatAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  }, [hydrateFromGoogleUser]);
+
+  const handleRecordCreated = useCallback(
+    (record: AssessmentRecord) => {
+      const cleanRecord: AssessmentRecord = { ...record, isDemo: false };
+      const nextHistory = saveAssessmentRecord(cleanRecord);
+      setAssessmentHistory(nextHistory);
+      if (profile?.uid) {
+        void saveCredentialToCloud(profile.uid, cleanRecord);
+      }
+    },
+    [profile?.uid]
+  );
+
+  const handleRecordMockAttempt = useCallback(
+    (attempt: MockAttemptRecord) => {
+      const nextHistory = saveMockAttempt(attempt);
+      setMockHistory(nextHistory);
+      if (profile?.uid) {
+        void saveMockToCloud(profile.uid, attempt);
+      }
+    },
+    [profile?.uid]
+  );
 
   const handleLogOff = useCallback(() => {
+    void signOutGoogle();
     clearLearnerProfile();
     setProfile(null);
+    setAuthError(null);
     setLabPlaying(false);
     setScreen('TITLE');
     showNotice('Logged off. Your scores and saved certificates remain on this device.');
   }, [showNotice]);
 
   const handleResetProfile = useCallback(() => {
+    const uidToClear = profile?.uid;
+    if (uidToClear) {
+      void deleteCloudUserData(uidToClear);
+    }
+    void signOutGoogle();
     const fresh = resetAllProfileData();
     soundEngine.setEnabled(fresh.soundEnabled);
     setStats(fresh);
     setProfile(null);
+    setAuthError(null);
     setAssessmentHistory([]);
     setMockHistory([]);
     setProfileResetToken((t) => t + 1);
@@ -790,8 +896,8 @@ export default function App() {
     setCurrentLevel(CAMPAIGN_LEVELS[0]);
     setRoundStatus('ACTIVE');
     setScreen('TITLE');
-    showNotice('Profile reset complete. All local progress and credentials have been cleared.');
-  }, [showNotice]);
+    showNotice('Profile reset complete. All progress and credentials have been cleared.');
+  }, [profile?.uid, showNotice]);
 
   const currentCampaignIdx = CAMPAIGN_LEVELS.findIndex((l) => l.id === currentLevel.id);
   const hasNextLevel =
@@ -909,9 +1015,18 @@ export default function App() {
               aria-label="Open learner profile, log off, or reset"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <User className="w-3.5 h-3.5 text-slate-600" />
+              {profile?.photoURL ? (
+                <img
+                  src={profile.photoURL}
+                  alt={profile.name}
+                  referrerPolicy="no-referrer"
+                  className="w-4 h-4 rounded-full object-cover border border-slate-300"
+                />
+              ) : (
+                <User className="w-3.5 h-3.5 text-slate-600" />
+              )}
               <span className="hidden sm:inline max-w-[120px] truncate">
-                {profile ? profile.name : 'Profile'}
+                {profile ? profile.name : 'Sign In'}
               </span>
             </button>
             <button
@@ -1039,9 +1154,9 @@ export default function App() {
         <button
           type="button"
           onClick={() => setDemoOpen(true)}
-          className="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 bg-amber-50 text-amber-900 border border-amber-200 cursor-pointer"
+          className="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 cursor-pointer"
         >
-          Demo Certs
+          Preview Certs
         </button>
         <button
           type="button"
@@ -1059,6 +1174,9 @@ export default function App() {
             stats={stats}
             profile={profile}
             liveDateTime={liveDateTime}
+            onGoogleSignIn={handleGoogleSignIn}
+            authBusy={authBusy}
+            authError={authError}
             onStartCampaign={startContinueCampaign}
             onStartArcade={startArcade}
             onOpenLab={() => openLabWithLevel(CAMPAIGN_LEVELS[0])}
@@ -1102,6 +1220,9 @@ export default function App() {
           <AssessmentView
             profile={profile}
             history={assessmentHistory}
+            onGoogleSignIn={handleGoogleSignIn}
+            authBusy={authBusy}
+            authError={authError}
             onSaveProfile={handleSaveProfile}
             onRecordCreated={handleRecordCreated}
             onLogOff={handleLogOff}
@@ -1600,7 +1721,7 @@ export default function App() {
               onClick={() => setDemoOpen(true)}
               className="hover:text-slate-950 font-medium cursor-pointer"
             >
-              Demo Badges
+              Preview Badges
             </button>
             <button
               type="button"
@@ -1649,12 +1770,16 @@ export default function App() {
         onLoad={handleLoadCustom}
       />
 
-      {/* Demo Badges & Certificates Preview Modal */}
+      {/* Badges, Certificates & LOR Format Preview Modal */}
       <DemoCredentialsModal
         open={demoOpen}
         onClose={() => setDemoOpen(false)}
         defaultName={profile?.name}
         defaultOrg={profile?.org}
+        onGoogleSignIn={handleGoogleSignIn}
+        isGoogleSignedIn={profile?.provider === 'google'}
+        authBusy={authBusy}
+        authError={authError}
         onStartAssessment={() => setScreen('ASSESSMENT')}
       />
 
@@ -1666,6 +1791,9 @@ export default function App() {
         stats={stats}
         assessmentCount={assessmentHistory.length}
         liveDateTime={liveDateTime}
+        onGoogleSignIn={handleGoogleSignIn}
+        authBusy={authBusy}
+        authError={authError}
         onSaveProfile={handleSaveProfile}
         onLogOff={handleLogOff}
         onResetProfile={handleResetProfile}

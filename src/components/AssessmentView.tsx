@@ -36,6 +36,7 @@ import {
 } from '../game/certificateRenderer';
 import { type LearnerProfile } from '../game/storage';
 import { DemoCredentialsSection } from './DemoCredentialsSection';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 type Phase = 'INTRO' | 'EXAM' | 'RESULTS';
 
@@ -51,6 +52,9 @@ function shuffleQuestions(list: McqQuestion[]): McqQuestion[] {
 interface AssessmentViewProps {
   profile: LearnerProfile | null;
   history: AssessmentRecord[];
+  onGoogleSignIn: () => void | Promise<void>;
+  authBusy?: boolean;
+  authError?: string | null;
   onSaveProfile: (name: string, org?: string) => void;
   onRecordCreated: (record: AssessmentRecord) => void;
   onLogOff: () => void;
@@ -61,6 +65,9 @@ interface AssessmentViewProps {
 export const AssessmentView: React.FC<AssessmentViewProps> = ({
   profile,
   history,
+  onGoogleSignIn,
+  authBusy = false,
+  authError = null,
   onSaveProfile,
   onRecordCreated,
   onLogOff,
@@ -228,6 +235,7 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
       badgeTierId: tier.id,
       bonusBadgeIds,
       categoryScores,
+      isDemo: false,
     };
 
     onRecordCreated(record);
@@ -300,15 +308,25 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
           <div className="lg:col-span-7 space-y-5">
             {/* Active Session & Quick Logoff/Reset Strip */}
             <div className="rounded-xl bg-white border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <User className="w-4 h-4 text-slate-500 shrink-0" />
+              <div className="flex items-center gap-2.5 min-w-0">
+                {profile?.photoURL ? (
+                  <img
+                    src={profile.photoURL}
+                    alt={profile.name}
+                    referrerPolicy="no-referrer"
+                    className="w-7 h-7 rounded-full border border-slate-300 object-cover shrink-0"
+                  />
+                ) : (
+                  <User className="w-4 h-4 text-slate-500 shrink-0" />
+                )}
                 <span className="truncate text-slate-700">
                   {profile ? (
                     <>
                       Signed in as <strong className="text-slate-950">{profile.name}</strong>
+                      {profile.email ? ` (${profile.email})` : ''}
                     </>
                   ) : (
-                    'Guest session — sign in below to save learner details'
+                    'Sign in with Google to sync verified certificates & badges'
                   )}
                 </span>
               </div>
@@ -334,12 +352,32 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
               </div>
             </div>
 
+            {profile?.provider !== 'google' && (
+              <div className="rounded-2xl bg-blue-50/70 border border-blue-200 p-5 space-y-3">
+                <div className="space-y-1">
+                  <h2 className="font-display font-bold text-base text-slate-950">
+                    Sign Up / Sign In with Google
+                  </h2>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Use your Google account to auto-fill your name and securely save your
+                    unwatermarked, SHA-256 verified Badge, Certificate, and signed LOR.
+                  </p>
+                </div>
+                <GoogleSignInButton
+                  label="Sign Up / Continue with Google"
+                  onClick={onGoogleSignIn}
+                  loading={authBusy}
+                  error={authError}
+                />
+              </div>
+            )}
+
             <form
               onSubmit={handleStart}
               className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
             >
               <h2 className="font-display font-bold text-lg text-slate-950">
-                Enter Learner Details
+                Confirm Learner Details for Certificate
               </h2>
 
             <div className="space-y-1.5">
@@ -492,11 +530,15 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
           </section>
         )}
 
-        {/* Interactive Demo Badges & Certificates Preview Gallery */}
+        {/* Credential Format Preview (no downloads until test is completed) */}
         <div className="pt-4 border-t border-slate-200">
           <DemoCredentialsSection
             defaultName={learnerName || profile?.name}
             defaultOrg={learnerOrg || profile?.org}
+            onGoogleSignIn={onGoogleSignIn}
+            isGoogleSignedIn={profile?.provider === 'google'}
+            authBusy={authBusy}
+            authError={authError}
           />
         </div>
       </div>

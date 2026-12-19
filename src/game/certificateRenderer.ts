@@ -419,9 +419,9 @@ export function renderCertificateCanvas(
   drawQrCodeOnCanvas(ctx, certVerifyUrl, qrX, qrY, qrSize, { radius: 8, paddingModules: 2 });
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
+  ctx.fillStyle = '#047857';
   ctx.font = '700 11px "JetBrains Mono", monospace';
-  ctx.fillText(record.isDemo ? 'SAMPLE QR' : 'SCAN TO VERIFY', qrX + qrSize / 2, qrY + qrSize + 21);
+  ctx.fillText('SCAN TO VERIFY', qrX + qrSize / 2, qrY + qrSize + 21);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#64748B';
@@ -430,34 +430,9 @@ export function renderCertificateCanvas(
   ctx.fillStyle = '#0F172A';
   ctx.font = '700 20px "JetBrains Mono", monospace';
   ctx.fillText(credentialId, qrX - 24, footY, 240);
-  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
+  ctx.fillStyle = '#047857';
   ctx.font = '600 12px "JetBrains Mono", monospace';
-  ctx.fillText(record.isDemo ? 'DEMO PREVIEW ONLY' : 'SHA-256 VERIFIED', qrX - 24, footY + 24);
-
-  // Diagonal Demo Watermark so sample previews cannot be mistaken for issued credentials
-  if (record.isDemo) {
-    ctx.save();
-    ctx.translate(W / 2, H / 2 - 20);
-    ctx.rotate(-Math.PI / 10);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.11)';
-    ctx.font = '800 104px "Bricolage Grotesque", sans-serif';
-    ctx.fillText('DEMO PREVIEW', 0, 0);
-    ctx.font = '700 32px "JetBrains Mono", monospace';
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.16)';
-    ctx.fillText('SAMPLE ONLY · SCORE 60%+ TO EARN REAL CERTIFICATE', 0, 56);
-    ctx.restore();
-
-    ctx.save();
-    drawRoundedRect(ctx, W - 308, 76, 224, 48, 12);
-    ctx.fillStyle = '#BE123C';
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText('DEMO SAMPLE', W - 196, 107);
-    ctx.restore();
-  }
+  ctx.fillText('SHA-256 VERIFIED', qrX - 24, footY + 24);
 }
 
 export function renderBadgeCanvas(
@@ -515,9 +490,9 @@ export function renderBadgeCanvas(
   drawOfficialBrandLogo(ctx, cx, cy - 68, 114, tier.accentHex, logoImg);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = record.isDemo ? '#FB7185' : '#FCD34D';
+  ctx.fillStyle = '#FCD34D';
   ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillText(record.isDemo ? 'DEMO PREVIEW' : 'VERIFIED BADGE', cx, cy + 44);
+  ctx.fillText('VERIFIED BADGE', cx, cy + 44);
 
   ctx.fillStyle = '#FFFFFF';
   let titleSize = 34;
@@ -559,14 +534,9 @@ export function renderBadgeCanvas(
   ctx.font = '700 20px "Bricolage Grotesque", sans-serif';
   ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, 76, 788, 560);
 
-  ctx.fillStyle = record.isDemo ? '#FB7185' : '#34D399';
+  ctx.fillStyle = '#34D399';
   ctx.font = '600 15px "JetBrains Mono", monospace';
-  ctx.fillText(
-    record.isDemo ? 'SAMPLE PREVIEW ONLY' : 'AUTHENTIC · SHA-256 SEALED',
-    76,
-    820,
-    560
-  );
+  ctx.fillText('AUTHENTIC · SHA-256 SEALED', 76, 820, 560);
 
   // Right: Scannable Verified QR Code plate
   const badgeVerifyUrl = buildVerificationUrl(record, 'badge');
@@ -579,21 +549,9 @@ export function renderBadgeCanvas(
   });
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = record.isDemo ? '#FDA4AF' : '#6EE7B7';
+  ctx.fillStyle = '#6EE7B7';
   ctx.font = '700 13px "JetBrains Mono", monospace';
-  ctx.fillText(record.isDemo ? 'SAMPLE QR' : 'SCAN TO VERIFY', bQrX + bQrSize / 2, bQrY + bQrSize + 24);
-
-  if (record.isDemo) {
-    ctx.save();
-    drawRoundedRect(ctx, S / 2 - 125, 58, 250, 44, 12);
-    ctx.fillStyle = '#BE123C';
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText('SAMPLE ONLY', cx, 87);
-    ctx.restore();
-  }
+  ctx.fillText('SCAN TO VERIFY', bQrX + bQrSize / 2, bQrY + bQrSize + 24);
 }
 
 /**
@@ -897,9 +855,9 @@ export function renderLorCanvas(
   ctx.fillText('BY KAPIL', sealBoxX + 64, sealBoxY + 150);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
+  ctx.fillStyle = '#047857';
   ctx.font = '700 13px "JetBrains Mono", monospace';
-  ctx.fillText(record.isDemo ? 'DEMO SAMPLE SEAL' : 'VERIFIED SEAL', sealBoxX + 124, sealBoxY + 54);
+  ctx.fillText('VERIFIED SEAL', sealBoxX + 124, sealBoxY + 54);
 
   ctx.fillStyle = '#0F172A';
   ctx.font = '700 20px "Bricolage Grotesque", sans-serif';
@@ -911,12 +869,7 @@ export function renderLorCanvas(
 
   ctx.fillStyle = '#64748B';
   ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
-    record.isDemo ? 'Sample Preview · Scan QR' : 'SHA-256 Sealed · Scan QR',
-    sealBoxX + 124,
-    sealBoxY + 144,
-    230
-  );
+  ctx.fillText('SHA-256 Sealed · Scan QR', sealBoxX + 124, sealBoxY + 144, 230);
 
   // Authentic QR Code inside LOR seal box
   const lorVerifyUrl = buildVerificationUrl(record, 'lor');
@@ -935,9 +888,9 @@ export function renderLorCanvas(
   });
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
+  ctx.fillStyle = '#047857';
   ctx.font = '700 11px "JetBrains Mono", monospace';
-  ctx.fillText(record.isDemo ? 'SAMPLE QR' : 'SCAN TO VERIFY', lQrX + lQrSize / 2, lQrY + lQrSize + 21);
+  ctx.fillText('SCAN TO VERIFY', lQrX + lQrSize / 2, lQrY + lQrSize + 21);
 
   // Bottom legal/integrity footer strip
   ctx.strokeStyle = '#E2E8F0';
@@ -958,31 +911,6 @@ export function renderLorCanvas(
     H - 72,
     W - 210
   );
-
-  // Diagonal Demo Watermark if sample preview
-  if (record.isDemo) {
-    ctx.save();
-    ctx.translate(W / 2, H / 2 - 40);
-    ctx.rotate(-Math.PI / 8);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.095)';
-    ctx.font = '800 116px "Bricolage Grotesque", sans-serif';
-    ctx.fillText('DEMO PREVIEW', 0, 0);
-    ctx.font = '700 34px "JetBrains Mono", monospace';
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.15)';
-    ctx.fillText('SAMPLE ONLY · COMPLETE 25-MCQ TEST TO EARN REAL LOR', 0, 60);
-    ctx.restore();
-
-    ctx.save();
-    drawRoundedRect(ctx, W - 320, 48, 224, 48, 12);
-    ctx.fillStyle = '#BE123C';
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText('DEMO SAMPLE', W - 208, 79);
-    ctx.restore();
-  }
 }
 
 export function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): void {

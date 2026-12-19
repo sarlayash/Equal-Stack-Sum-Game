@@ -11,6 +11,10 @@ export interface LearnerProfile {
   name: string;
   org?: string;
   signedInAtIso: string;
+  uid?: string;
+  email?: string;
+  photoURL?: string;
+  provider?: 'google' | 'guest';
 }
 
 const DEFAULT_STATS: SavedStats = {
@@ -114,6 +118,10 @@ export function loadLearnerProfile(): LearnerProfile | null {
       org: typeof parsed.org === 'string' && parsed.org.trim() ? parsed.org.trim() : undefined,
       signedInAtIso:
         typeof parsed.signedInAtIso === 'string' ? parsed.signedInAtIso : new Date().toISOString(),
+      uid: typeof parsed.uid === 'string' && parsed.uid ? parsed.uid : undefined,
+      email: typeof parsed.email === 'string' && parsed.email ? parsed.email : undefined,
+      photoURL: typeof parsed.photoURL === 'string' && parsed.photoURL ? parsed.photoURL : undefined,
+      provider: parsed.provider === 'google' || parsed.provider === 'guest' ? parsed.provider : undefined,
     };
   } catch {
     return null;
@@ -125,6 +133,10 @@ export function saveLearnerProfile(profile: LearnerProfile): LearnerProfile {
     name: profile.name.trim(),
     org: profile.org?.trim() || undefined,
     signedInAtIso: profile.signedInAtIso || new Date().toISOString(),
+    uid: profile.uid || undefined,
+    email: profile.email || undefined,
+    photoURL: profile.photoURL || undefined,
+    provider: profile.provider || (profile.uid ? 'google' : 'guest'),
   };
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(clean));
