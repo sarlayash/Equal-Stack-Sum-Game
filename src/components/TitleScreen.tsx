@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, BookOpen, Code2, Play, RotateCw, Star, Zap } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, Code2, Film, Play, RotateCw, Star, Zap } from 'lucide-react';
 import { CAMPAIGN_LEVELS } from '../game/levels';
 import type { SavedStats } from '../game/types';
 import heroBayImg from '../assets/images/foundry_bay_hero_1797649194205.jpg';
@@ -8,11 +8,14 @@ import { QrShareCard } from './QrShareCard';
 
 interface TitleScreenProps {
   stats: SavedStats;
+  liveDateTime: string;
   onStartCampaign: () => void;
   onStartArcade: () => void;
   onOpenLab: () => void;
   onOpenLevels: () => void;
   onOpenProblem: () => void;
+  onOpenAssessment: () => void;
+  onOpenTeaser: () => void;
   onPlaySample: (sampleIndex: 0 | 1) => void;
 }
 
@@ -21,11 +24,14 @@ const EMBLEM_IMG_SRC = balanceEmblemImg;
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
+  liveDateTime,
   onStartCampaign,
   onStartArcade,
   onOpenLab,
   onOpenLevels,
   onOpenProblem,
+  onOpenAssessment,
+  onOpenTeaser,
   onPlaySample,
 }) => {
   const [heroError, setHeroError] = useState(false);
@@ -60,6 +66,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span>Greedy Algorithm</span>
                 <span aria-hidden="true" className="mx-1.5 text-slate-400">·</span>
                 <span>Equal Stack Sum</span>
+                <span aria-hidden="true" className="mx-1.5 text-slate-400">·</span>
+                <span className="text-slate-900 font-semibold">Powered By Kapil</span>
               </div>
             </div>
 
@@ -86,8 +94,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
               <button
                 type="button"
+                onClick={onOpenTeaser}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-950 text-white text-sm font-semibold hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+              >
+                <Film className="w-4 h-4 text-amber-400" />
+                <span>30s Intro (EN / हिन्दी)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenAssessment}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Award className="w-4 h-4 text-emerald-700" />
+                <span>25-MCQ Test</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={onStartArcade}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-slate-700 text-sm font-semibold hover:bg-slate-200/60 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Zap className="w-4 h-4 text-amber-600" />
                 <span>Arcade Rush</span>
@@ -102,6 +128,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span>Algorithm Lab</span>
               </button>
             </div>
+
+            <p className="mt-4 font-mono text-[11px] text-slate-500 tabular-nums">
+              {liveDateTime}
+            </p>
           </div>
 
           {/* Direct Sample Launch Strip */}
@@ -227,8 +257,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Main Screen QR Code for Mobile & Classroom Access */}
       <QrShareCard />
 
-      {/* Three Clean Mode Cards */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      {/* Four Clean Mode Cards */}
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <button
           type="button"
           onClick={onStartCampaign}
@@ -236,11 +266,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         >
           <div className="text-xs font-semibold text-blue-700 mb-2">01. Guided Campaign</div>
           <h2 className="font-display font-semibold text-lg text-slate-950 group-hover:text-blue-700 transition-colors">
-            Ten handcrafted freight bays
+            Ten freight bays
           </h2>
           <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-            Starts with Sample Input 0 and Sample Input 1, then ramps up through tie-breaks, heavy
-            top anchors, zero-sum traps, and master balance puzzles.
+            Starts with Sample 0 and Sample 1, then ramps through tie-breaks, anchors, and traps.
           </p>
         </button>
 
@@ -251,11 +280,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         >
           <div className="text-xs font-semibold text-amber-700 mb-2">02. Arcade Rush</div>
           <h2 className="font-display font-semibold text-lg text-slate-950 group-hover:text-amber-700 transition-colors">
-            Beat the clock with streaks
+            Beat the clock
           </h2>
           <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-            Endless procedurally generated puzzles. Every greedy pop multiplies your combo and adds
-            bonus time. Non-greedy slips break your streak.
+            Endless waves with streak multipliers and bonus time for every greedy pop.
           </p>
         </button>
 
@@ -266,11 +294,24 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         >
           <div className="text-xs font-semibold text-teal-700 mb-2">03. Algorithm Lab</div>
           <h2 className="font-display font-semibold text-lg text-slate-950 group-hover:text-teal-700 transition-colors">
-            Live Java code trace &amp; stdin
+            Live Java trace
           </h2>
           <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-            Step forward and backward through the exact Java Solution.java code, watch i/j/k
-            pointers move, and load custom 6-line stdin test cases up to 10,000 boxes.
+            Step through Solution.java live with i/j/k pointers and custom 6-line stdin inputs.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAssessment}
+          className="text-left rounded-xl bg-white border border-slate-200 p-5 hover:border-emerald-500 transition-colors cursor-pointer group"
+        >
+          <div className="text-xs font-semibold text-emerald-700 mb-2">04. Certification</div>
+          <h2 className="font-display font-semibold text-lg text-slate-950 group-hover:text-emerald-700 transition-colors">
+            25-MCQ Assessment
+          </h2>
+          <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+            Enter your name, earn verified badges, and download your stamped PNG certificate.
           </p>
         </button>
       </section>

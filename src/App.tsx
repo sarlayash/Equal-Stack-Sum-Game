@@ -16,13 +16,16 @@ import {
   VolumeX,
   Zap,
 } from 'lucide-react';
+import { AssessmentView } from './components/AssessmentView';
 import { CustomCaseModal } from './components/CustomCaseModal';
+import { IntroTeaserModal } from './components/IntroTeaserModal';
 import { JavaCodeTrace } from './components/JavaCodeTrace';
 import { LevelSelectView } from './components/LevelSelectView';
 import { ProblemBriefModal } from './components/ProblemBriefModal';
 import { RoundSummaryOverlay } from './components/RoundSummaryOverlay';
 import { StackStage } from './components/StackStage';
 import { TitleScreen } from './components/TitleScreen';
+import { formatDateTime } from './game/assessmentData';
 import { soundEngine } from './game/audio';
 import {
   buildCustomLevel,
@@ -91,9 +94,18 @@ export default function App() {
   const [ejectingCrates, setEjectingCrates] = useState<EjectingCrate[]>([]);
   const [feedbacks, setFeedbacks] = useState<FloatingFeedback[]>([]);
 
-  // Modals
+  // Modals & Live Clock
   const [problemOpen, setProblemOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
+  const [teaserOpen, setTeaserOpen] = useState(false);
+  const [liveDateTime, setLiveDateTime] = useState(() => formatDateTime(new Date()));
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setLiveDateTime(formatDateTime(new Date()));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const fxIdRef = useRef(1);
   const timeoutsRef = useRef<number[]>([]);
@@ -597,10 +609,11 @@ export default function App() {
       if (e.key === 'Escape') {
         setProblemOpen(false);
         setCustomOpen(false);
+        setTeaserOpen(false);
         return;
       }
 
-      if (problemOpen || customOpen || screen !== 'PLAYING') return;
+      if (problemOpen || customOpen || teaserOpen || screen !== 'PLAYING') return;
 
       if (mode === 'lab') {
         if (e.key === 'ArrowRight' || e.key === ' ') {
@@ -633,6 +646,7 @@ export default function App() {
   }, [
     problemOpen,
     customOpen,
+    teaserOpen,
     screen,
     mode,
     handlePopStack,
@@ -705,7 +719,19 @@ export default function App() {
                 screen === 'PLAYING' && mode === 'lab' ? 'text-slate-950 font-semibold' : ''
               }`}
             >
-              Algorithm Lab
+              Lab
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLabPlaying(false);
+                setScreen('ASSESSMENT');
+              }}
+              className={`hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                screen === 'ASSESSMENT' ? 'text-slate-950 font-semibold' : ''
+              }`}
+            >
+              Assessment
             </button>
             <button
               type="button"
@@ -732,11 +758,14 @@ export default function App() {
         {screen === 'TITLE' && (
           <TitleScreen
             stats={stats}
+            liveDateTime={liveDateTime}
             onStartCampaign={startContinueCampaign}
             onStartArcade={startArcade}
             onOpenLab={() => openLabWithLevel(CAMPAIGN_LEVELS[0])}
             onOpenLevels={() => setScreen('LEVELS')}
             onOpenProblem={() => setProblemOpen(true)}
+            onOpenAssessment={() => setScreen('ASSESSMENT')}
+            onOpenTeaser={() => setTeaserOpen(true)}
             onPlaySample={handlePlaySample}
           />
         )}
@@ -748,6 +777,8 @@ export default function App() {
             onOpenCustom={() => setCustomOpen(true)}
           />
         )}
+
+        {screen === 'ASSESSMENT' && <AssessmentView />}
 
         {screen === 'PLAYING' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
@@ -1187,6 +1218,51 @@ export default function App() {
         open={problemOpen}
         onClose={() => setProblemOpen(false)}
         onPlaySample={handlePlaySample}
+      />
+
+      {/* Global Footer with Powered By Kapil branding & Live Date/Time */}
+      <footer className="mt-8 border-t border-slate-200 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display font-bold text-slate-950">Powered By Kapil</span>
+            <span aria-hidden="true" className="text-slate-300">·</span>
+            <span>Equilibrium — Greedy Equal Stack Sum</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setTeaserOpen(true)}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              30s Intro
+            </button>
+            <button
+              type="button"
+              onClick={() => setScreen('ASSESSMENT')}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              25-MCQ Assessment
+            </button>
+            <button
+              type="button"
+              onClick={() => setProblemOpen(true)}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              Problem Brief
+            </button>
+            <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+              {liveDateTime}
+            </span>
+          </div>
+        </div>
+      </footer>
+
+      {/* 30s Bilingual Intro Teaser Modal (English & Hindi) */}
+      <IntroTeaserModal
+        open={teaserOpen}
+        onClose={() => setTeaserOpen(false)}
+        onStartPlay={startContinueCampaign}
+        onStartAssessment={() => setScreen('ASSESSMENT')}
       />
 
       {/* Custom Stdin Test Case Loader */}

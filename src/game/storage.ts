@@ -1,6 +1,8 @@
+import type { AssessmentRecord } from './assessmentData';
 import type { LevelProgress, SavedStats } from './types';
 
 const STORAGE_KEY = 'equilibrium_greedy_game_v1';
+const ASSESSMENT_KEY = 'equilibrium_assessments_v1';
 
 const DEFAULT_STATS: SavedStats = {
   levelProgress: {},
@@ -65,5 +67,27 @@ export function recordLevelCompletion(
     totalPuzzlesSolved: stats.totalPuzzlesSolved + 1,
   };
   saveStats(next);
+  return next;
+}
+
+export function loadAssessmentHistory(): AssessmentRecord[] {
+  try {
+    const raw = localStorage.getItem(ASSESSMENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AssessmentRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveAssessmentRecord(record: AssessmentRecord): AssessmentRecord[] {
+  const prev = loadAssessmentHistory();
+  const next = [record, ...prev].slice(0, 20);
+  try {
+    localStorage.setItem(ASSESSMENT_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
   return next;
 }

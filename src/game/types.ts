@@ -1,6 +1,6 @@
 export type GameMode = 'campaign' | 'arcade' | 'lab';
 
-export type GameScreen = 'TITLE' | 'LEVELS' | 'PLAYING';
+export type GameScreen = 'TITLE' | 'LEVELS' | 'PLAYING' | 'ASSESSMENT';
 
 export type RoundStatus = 'ACTIVE' | 'ROUND_SUMMARY' | 'GAME_OVER';
 
