@@ -25,6 +25,7 @@ import { ProblemBriefModal } from './components/ProblemBriefModal';
 import { RoundSummaryOverlay } from './components/RoundSummaryOverlay';
 import { StackStage } from './components/StackStage';
 import { TitleScreen } from './components/TitleScreen';
+import { VoiceAssistantWidget } from './components/VoiceAssistantWidget';
 import { formatDateTime } from './game/assessmentData';
 import { soundEngine } from './game/audio';
 import {
@@ -1271,6 +1272,20 @@ export default function App() {
         initialStacks={currentLevel.stacks}
         onClose={() => setCustomOpen(false)}
         onLoad={handleLoadCustom}
+      />
+
+      {/* Bilingual Voice Assistant (English & Hindi) */}
+      <VoiceAssistantWidget
+        context={{
+          sums: displayedSums,
+          optimalSum: analysis.optimalSum,
+          levelTitle: currentLevel.title,
+          screen,
+        }}
+        onStartPlay={startContinueCampaign}
+        onOpenLab={() => openLabWithLevel(currentLevel)}
+        onOpenAssessment={() => setScreen('ASSESSMENT')}
+        onOpenTeaser={() => setTeaserOpen(true)}
       />
     </div>
   );
