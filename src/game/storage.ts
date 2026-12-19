@@ -1,9 +1,11 @@
 import type { AssessmentRecord } from './assessmentData';
+import type { MockAttemptRecord } from './mockExamsData';
 import type { LevelProgress, SavedStats } from './types';
 
 const STORAGE_KEY = 'equilibrium_greedy_game_v1';
 const ASSESSMENT_KEY = 'equilibrium_assessments_v1';
 const PROFILE_KEY = 'equilibrium_learner_profile_v1';
+const MOCK_HISTORY_KEY = 'equilibrium_mock_history_v1';
 
 export interface LearnerProfile {
   name: string;
@@ -140,11 +142,34 @@ export function clearLearnerProfile(): void {
   }
 }
 
+export function loadMockHistory(): MockAttemptRecord[] {
+  try {
+    const raw = localStorage.getItem(MOCK_HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as MockAttemptRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveMockAttempt(attempt: MockAttemptRecord): MockAttemptRecord[] {
+  const prev = loadMockHistory();
+  const next = [attempt, ...prev].slice(0, 30);
+  try {
+    localStorage.setItem(MOCK_HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+  return next;
+}
+
 export function resetAllProfileData(): SavedStats {
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(ASSESSMENT_KEY);
     localStorage.removeItem(PROFILE_KEY);
+    localStorage.removeItem(MOCK_HISTORY_KEY);
   } catch {
     // Ignore storage errors gracefully
   }

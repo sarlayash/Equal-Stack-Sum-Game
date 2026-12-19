@@ -25,6 +25,7 @@ import { DemoCredentialsModal } from './components/DemoCredentialsSection';
 import { IntroTeaserModal } from './components/IntroTeaserModal';
 import { JavaCodeTrace } from './components/JavaCodeTrace';
 import { LevelSelectView } from './components/LevelSelectView';
+import { MockExamsView } from './components/MockExamsView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProblemBriefModal } from './components/ProblemBriefModal';
 import { ProfileControlsModal } from './components/ProfileControlsModal';
@@ -34,6 +35,7 @@ import { StackStage } from './components/StackStage';
 import { TitleScreen } from './components/TitleScreen';
 import { VoiceAssistantWidget } from './components/VoiceAssistantWidget';
 import { formatDateTime, type AssessmentRecord } from './game/assessmentData';
+import type { MockAttemptRecord } from './game/mockExamsData';
 import { extractVerifyTokenFromInput } from './game/verification';
 import { soundEngine } from './game/audio';
 import {
@@ -50,11 +52,13 @@ import {
   clearLearnerProfile,
   loadAssessmentHistory,
   loadLearnerProfile,
+  loadMockHistory,
   loadStats,
   recordLevelCompletion,
   resetAllProfileData,
   saveAssessmentRecord,
   saveLearnerProfile,
+  saveMockAttempt,
   saveStats,
   type LearnerProfile,
 } from './game/storage';
@@ -119,6 +123,7 @@ export default function App() {
   const [assessmentHistory, setAssessmentHistory] = useState<AssessmentRecord[]>(() =>
     loadAssessmentHistory()
   );
+  const [mockHistory, setMockHistory] = useState<MockAttemptRecord[]>(() => loadMockHistory());
   const [profileResetToken, setProfileResetToken] = useState(0);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -754,6 +759,11 @@ export default function App() {
     setAssessmentHistory(nextHistory);
   }, []);
 
+  const handleRecordMockAttempt = useCallback((attempt: MockAttemptRecord) => {
+    const nextHistory = saveMockAttempt(attempt);
+    setMockHistory(nextHistory);
+  }, []);
+
   const handleLogOff = useCallback(() => {
     clearLearnerProfile();
     setProfile(null);
@@ -768,6 +778,7 @@ export default function App() {
     setStats(fresh);
     setProfile(null);
     setAssessmentHistory([]);
+    setMockHistory([]);
     setProfileResetToken((t) => t + 1);
     setLabPlaying(false);
     setScore(0);
@@ -843,6 +854,18 @@ export default function App() {
               }`}
             >
               Lab
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLabPlaying(false);
+                setScreen('MOCKS');
+              }}
+              className={`hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                screen === 'MOCKS' ? 'text-slate-950 font-semibold' : ''
+              }`}
+            >
+              Mocks
             </button>
             <button
               type="button"
@@ -961,6 +984,18 @@ export default function App() {
           type="button"
           onClick={() => {
             setLabPlaying(false);
+            setScreen('MOCKS');
+          }}
+          className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
+            screen === 'MOCKS' ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-700'
+          }`}
+        >
+          Mocks
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setLabPlaying(false);
             setScreen('ASSESSMENT');
           }}
           className={`px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 cursor-pointer ${
@@ -1004,6 +1039,7 @@ export default function App() {
             onOpenLab={() => openLabWithLevel(CAMPAIGN_LEVELS[0])}
             onOpenLevels={() => setScreen('LEVELS')}
             onOpenProblem={() => setProblemOpen(true)}
+            onOpenMocks={() => setScreen('MOCKS')}
             onOpenAssessment={() => setScreen('ASSESSMENT')}
             onOpenDemoCredentials={() => setDemoOpen(true)}
             onOpenProfile={() => setProfileOpen(true)}
@@ -1017,6 +1053,14 @@ export default function App() {
             stats={stats}
             onSelectLevel={startCampaignLevel}
             onOpenCustom={() => setCustomOpen(true)}
+          />
+        )}
+
+        {screen === 'MOCKS' && (
+          <MockExamsView
+            history={mockHistory}
+            onRecordAttempt={handleRecordMockAttempt}
+            onOpenAssessment={() => setScreen('ASSESSMENT')}
           />
         )}
 
@@ -1489,6 +1533,16 @@ export default function App() {
               className="hover:text-slate-950 font-medium cursor-pointer"
             >
               30s Intro
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLabPlaying(false);
+                setScreen('MOCKS');
+              }}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              Mock Exams
             </button>
             <button
               type="button"

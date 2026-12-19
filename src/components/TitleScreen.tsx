@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Award, BookOpen, Code2, Eye, FileText, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, ClipboardCheck, Code2, Eye, FileText, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
 import { FOUNDER_NAME, FOUNDER_NOTE_LANDING, FOUNDER_TITLE } from '../game/assessmentData';
 import { CAMPAIGN_LEVELS } from '../game/levels';
 import type { LearnerProfile } from '../game/storage';
@@ -18,6 +18,7 @@ interface TitleScreenProps {
   onOpenLab: () => void;
   onOpenLevels: () => void;
   onOpenProblem: () => void;
+  onOpenMocks: () => void;
   onOpenAssessment: () => void;
   onOpenDemoCredentials: () => void;
   onOpenProfile: () => void;
@@ -36,6 +37,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenLab,
   onOpenLevels,
   onOpenProblem,
+  onOpenMocks,
   onOpenAssessment,
   onOpenDemoCredentials,
   onOpenProfile,
@@ -94,6 +96,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 <Film className="w-4 h-4 text-amber-400" />
                 <span>30s Intro (EN / हिन्दी)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenMocks}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white border border-blue-300 text-blue-900 text-sm font-semibold hover:bg-blue-50 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <ClipboardCheck className="w-4 h-4 text-blue-700" />
+                <span>3 Mock Exams (45 MCQs)</span>
               </button>
 
               <button
