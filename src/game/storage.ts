@@ -11,10 +11,10 @@ export interface LearnerProfile {
   name: string;
   org?: string;
   signedInAtIso: string;
-  uid?: string;
+  uid: string;
   email?: string;
   photoURL?: string;
-  provider?: 'google' | 'guest';
+  provider: 'google';
 }
 
 const DEFAULT_STATS: SavedStats = {
@@ -110,7 +110,14 @@ export function loadLearnerProfile(): LearnerProfile | null {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<LearnerProfile>;
-    if (!parsed || typeof parsed.name !== 'string' || parsed.name.trim().length < 2) {
+    if (
+      !parsed ||
+      parsed.provider !== 'google' ||
+      typeof parsed.uid !== 'string' ||
+      !parsed.uid.trim() ||
+      typeof parsed.name !== 'string' ||
+      parsed.name.trim().length < 2
+    ) {
       return null;
     }
     return {
@@ -118,10 +125,10 @@ export function loadLearnerProfile(): LearnerProfile | null {
       org: typeof parsed.org === 'string' && parsed.org.trim() ? parsed.org.trim() : undefined,
       signedInAtIso:
         typeof parsed.signedInAtIso === 'string' ? parsed.signedInAtIso : new Date().toISOString(),
-      uid: typeof parsed.uid === 'string' && parsed.uid ? parsed.uid : undefined,
+      uid: parsed.uid.trim(),
       email: typeof parsed.email === 'string' && parsed.email ? parsed.email : undefined,
       photoURL: typeof parsed.photoURL === 'string' && parsed.photoURL ? parsed.photoURL : undefined,
-      provider: parsed.provider === 'google' || parsed.provider === 'guest' ? parsed.provider : undefined,
+      provider: 'google',
     };
   } catch {
     return null;
@@ -133,10 +140,10 @@ export function saveLearnerProfile(profile: LearnerProfile): LearnerProfile {
     name: profile.name.trim(),
     org: profile.org?.trim() || undefined,
     signedInAtIso: profile.signedInAtIso || new Date().toISOString(),
-    uid: profile.uid || undefined,
+    uid: profile.uid,
     email: profile.email || undefined,
     photoURL: profile.photoURL || undefined,
-    provider: profile.provider || (profile.uid ? 'google' : 'guest'),
+    provider: 'google',
   };
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(clean));

@@ -186,23 +186,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   <span>{profile.name} (Google Verified)</span>
                 </button>
               ) : (
-                <>
-                  <GoogleSignInButton
-                    variant="compact"
-                    label="Sign in with Google"
-                    onClick={onGoogleSignIn}
-                    loading={authBusy}
-                    error={authError}
-                  />
-                  <button
-                    type="button"
-                    onClick={onOpenProfile}
-                    className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 cursor-pointer"
-                  >
-                    <User className="w-3 h-3" />
-                    <span>{profile ? `${profile.name} (Log Off / Reset)` : 'Profile / Reset'}</span>
-                  </button>
-                </>
+                <GoogleSignInButton
+                  variant="compact"
+                  label="Sign in with Google"
+                  onClick={onGoogleSignIn}
+                  loading={authBusy}
+                  error={authError}
+                />
               )}
             </div>
           </div>

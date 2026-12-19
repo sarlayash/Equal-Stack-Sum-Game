@@ -22,6 +22,7 @@ import { BrandLogo } from './components/BrandLogo';
 import { CredentialVerifyModal } from './components/CredentialVerifyModal';
 import { CustomCaseModal } from './components/CustomCaseModal';
 import { DemoCredentialsModal } from './components/DemoCredentialsSection';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { IntroTeaserModal } from './components/IntroTeaserModal';
 import { JavaCodeTrace } from './components/JavaCodeTrace';
 import { LevelSelectView } from './components/LevelSelectView';
@@ -760,16 +761,19 @@ export default function App() {
   const handleSaveProfile = useCallback(
     (name: string, org?: string) => {
       setProfile((prev) => {
+        if (!prev || prev.provider !== 'google' || !prev.uid) {
+          showNotice('Only Google Sign-In is supported. Please sign in with Google first.');
+          return prev;
+        }
         const saved = saveLearnerProfile({
           ...prev,
           name,
           org,
-          signedInAtIso: prev?.signedInAtIso || new Date().toISOString(),
-          provider: prev?.provider === 'google' ? 'google' : 'guest',
+          signedInAtIso: prev.signedInAtIso || new Date().toISOString(),
+          uid: prev.uid,
+          provider: 'google',
         });
-        if (saved.uid) {
-          void syncUserProfileToCloud(saved);
-        }
+        void syncUserProfileToCloud(saved);
         showNotice(`Profile saved for ${saved.name}.`);
         return saved;
       });
@@ -816,7 +820,12 @@ export default function App() {
       }
     });
     const unsubscribe = subscribeAuthState((user) => {
-      if (!active || !user) return;
+      if (!active) return;
+      if (!user) {
+        clearLearnerProfile();
+        setProfile(null);
+        return;
+      }
       void hydrateFromGoogleUser(user, false);
     });
     return () => {
@@ -1007,28 +1016,35 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Profile/Logoff + Primary action */}
+          {/* Zone 3: Google Sign-In / Profile + Primary action */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setProfileOpen(true)}
-              aria-label="Open learner profile, log off, or reset"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              {profile?.photoURL ? (
-                <img
-                  src={profile.photoURL}
-                  alt={profile.name}
-                  referrerPolicy="no-referrer"
-                  className="w-4 h-4 rounded-full object-cover border border-slate-300"
-                />
-              ) : (
-                <User className="w-3.5 h-3.5 text-slate-600" />
-              )}
-              <span className="hidden sm:inline max-w-[120px] truncate">
-                {profile ? profile.name : 'Sign In'}
-              </span>
-            </button>
+            {profile?.provider === 'google' ? (
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                aria-label="Open Google profile, log off, or reset"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                {profile.photoURL ? (
+                  <img
+                    src={profile.photoURL}
+                    alt={profile.name}
+                    referrerPolicy="no-referrer"
+                    className="w-4 h-4 rounded-full object-cover border border-slate-300"
+                  />
+                ) : (
+                  <User className="w-3.5 h-3.5 text-slate-600" />
+                )}
+                <span className="hidden sm:inline max-w-[120px] truncate">{profile.name}</span>
+              </button>
+            ) : (
+              <GoogleSignInButton
+                variant="compact"
+                label="Google Sign In"
+                onClick={handleGoogleSignIn}
+                loading={authBusy}
+              />
+            )}
             <button
               type="button"
               onClick={() => (screen === 'PLAYING' ? setCustomOpen(true) : startContinueCampaign())}

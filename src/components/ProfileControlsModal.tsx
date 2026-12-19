@@ -62,10 +62,16 @@ export const ProfileControlsModal: React.FC<ProfileControlsModalProps> = ({
   const totalStars = Object.values(stats.levelProgress).reduce((acc, p) => acc + p.stars, 0);
   const completedCount = Object.values(stats.levelProgress).filter((p) => p.completed).length;
 
+  const isGoogleUser = profile?.provider === 'google' && !!profile.uid;
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isGoogleUser) {
+      setError('Please sign in with Google first.');
+      return;
+    }
     if (name.trim().length < 2) {
-      setError('Enter at least 2 characters for your learner name.');
+      setError('Enter at least 2 characters for your certificate display name.');
       return;
     }
     setError(null);
@@ -128,7 +134,7 @@ export const ProfileControlsModal: React.FC<ProfileControlsModalProps> = ({
                       : 'Current Session'}
                   </p>
                   <p className="font-display font-bold text-lg text-slate-950 truncate">
-                    {profile ? profile.name : 'Guest Learner (Signed Out)'}
+                    {profile ? profile.name : 'Not Signed In (Google Required)'}
                   </p>
                   {profile?.email && (
                     <p className="text-xs text-blue-700 font-medium truncate">{profile.email}</p>
@@ -180,16 +186,16 @@ export const ProfileControlsModal: React.FC<ProfileControlsModalProps> = ({
             </div>
           </div>
 
-          {/* Google Sign-Up / Sign-In */}
-          {profile?.provider !== 'google' && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 space-y-2.5">
-              <div className="space-y-0.5">
+          {/* Google Sign-In Only Gate */}
+          {!isGoogleUser ? (
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-3">
+              <div className="space-y-1">
                 <h3 className="font-display font-semibold text-sm text-slate-950">
-                  Sign Up / Sign In with Google
+                  Google Sign-In Only
                 </h3>
-                <p className="text-xs text-slate-600">
-                  Sync your verified certificates, badges, and assessment history to your Google
-                  account.
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Only verified Google accounts can sign in, take the 25-MCQ certification test,
+                  and unlock official Badges, Certificates, and signed LORs.
                 </p>
               </div>
               <GoogleSignInButton
@@ -199,50 +205,49 @@ export const ProfileControlsModal: React.FC<ProfileControlsModalProps> = ({
                 error={authError}
               />
             </div>
+          ) : (
+            <form onSubmit={handleSave} className="space-y-3">
+              <h3 className="font-display font-semibold text-sm text-slate-950">
+                Update Certificate Name / Cohort
+              </h3>
+              <div className="space-y-1">
+                <label htmlFor="profile-name-input" className="block text-xs font-medium text-slate-700">
+                  Display Name on Certificate
+                </label>
+                <input
+                  id="profile-name-input"
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder="Your full name"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                {error && <p className="text-xs text-rose-700 font-medium">{error}</p>}
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="profile-org-input" className="block text-xs font-medium text-slate-700">
+                  Organization / College / Roll ID (optional)
+                </label>
+                <input
+                  id="profile-org-input"
+                  type="text"
+                  value={org}
+                  onChange={(e) => setOrg(e.target.value)}
+                  placeholder="e.g. B.Tech CSE · Batch 2026"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full px-4 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
+              >
+                Save Certificate Details
+              </button>
+            </form>
           )}
-
-          {/* Sign In / Update Learner Form */}
-          <form onSubmit={handleSave} className="space-y-3">
-            <h3 className="font-display font-semibold text-sm text-slate-950">
-              {profile ? 'Update Name / Cohort on Certificate' : 'Or Continue Locally as Learner'}
-            </h3>
-            <div className="space-y-1">
-              <label htmlFor="profile-name-input" className="block text-xs font-medium text-slate-700">
-                Full Name
-              </label>
-              <input
-                id="profile-name-input"
-                type="text"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (error) setError(null);
-                }}
-                placeholder="e.g. Aarav Sharma"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-              {error && <p className="text-xs text-rose-700 font-medium">{error}</p>}
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="profile-org-input" className="block text-xs font-medium text-slate-700">
-                Organization / College / Roll ID (optional)
-              </label>
-              <input
-                id="profile-org-input"
-                type="text"
-                value={org}
-                onChange={(e) => setOrg(e.target.value)}
-                placeholder="e.g. B.Tech CSE · Batch 2026"
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full px-4 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
-            >
-              {profile ? 'Save Learner Profile' : 'Sign In & Save Profile'}
-            </button>
-          </form>
 
           {/* Danger Zone: Reset Profile */}
           <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4 space-y-3">

@@ -179,8 +179,14 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
     [questions, answers]
   );
 
+  const isGoogleUser = profile?.provider === 'google' && !!profile.uid;
+
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isGoogleUser) {
+      setNameError('Please sign in with Google to start the certification assessment.');
+      return;
+    }
     if (learnerName.trim().length < 2) {
       setNameError('Please enter your full name (at least 2 characters) for your certificate.');
       return;
@@ -352,15 +358,19 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
               </div>
             </div>
 
-            {profile?.provider !== 'google' && (
-              <div className="rounded-2xl bg-blue-50/70 border border-blue-200 p-5 space-y-3">
-                <div className="space-y-1">
-                  <h2 className="font-display font-bold text-base text-slate-950">
-                    Sign Up / Sign In with Google
+            {!isGoogleUser ? (
+              <div className="rounded-2xl bg-blue-50/70 border border-blue-200 p-6 space-y-4 shadow-xs">
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-blue-700">
+                    Google Sign-In Required
+                  </p>
+                  <h2 className="font-display font-bold text-xl text-slate-950">
+                    Sign In with Google to Start Assessment
                   </h2>
-                  <p className="text-xs text-slate-700 leading-relaxed">
-                    Use your Google account to auto-fill your name and securely save your
-                    unwatermarked, SHA-256 verified Badge, Certificate, and signed LOR.
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    Only verified Google accounts are permitted to take the 25-MCQ certification
+                    exam and download official, unwatermarked, SHA-256 verified Badges,
+                    Certificates, and signed LORs.
                   </p>
                 </div>
                 <GoogleSignInButton
@@ -369,70 +379,71 @@ export const AssessmentView: React.FC<AssessmentViewProps> = ({
                   loading={authBusy}
                   error={authError}
                 />
+                {nameError && <p className="text-xs text-rose-700 font-medium">{nameError}</p>}
               </div>
+            ) : (
+              <form
+                onSubmit={handleStart}
+                className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
+              >
+                <h2 className="font-display font-bold text-lg text-slate-950">
+                  Confirm Learner Details for Certificate
+                </h2>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="learner-name" className="block text-xs font-semibold text-slate-800">
+                    Full Name (printed on certificate &amp; badge) *
+                  </label>
+                  <input
+                    id="learner-name"
+                    type="text"
+                    value={learnerName}
+                    onChange={(e) => {
+                      setLearnerName(e.target.value);
+                      if (nameError) setNameError(null);
+                    }}
+                    placeholder="e.g. Aarav Sharma"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  />
+                  {nameError && <p className="text-xs text-rose-700 font-medium">{nameError}</p>}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="learner-org" className="block text-xs font-semibold text-slate-800">
+                    Organization / College / Roll ID (optional)
+                  </label>
+                  <input
+                    id="learner-org"
+                    type="text"
+                    value={learnerOrg}
+                    onChange={(e) => setLearnerOrg(e.target.value)}
+                    placeholder="e.g. B.Tech CSE · Batch 2026"
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={shuffleEnabled}
+                    onChange={(e) => setShuffleEnabled(e.target.checked)}
+                    className="w-4 h-4 rounded accent-blue-700"
+                  />
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <Shuffle className="w-3.5 h-3.5 text-slate-500" />
+                    Shuffle question order
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-700 text-white text-sm font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Start 25-MCQ Assessment</span>
+                </button>
+              </form>
             )}
-
-            <form
-              onSubmit={handleStart}
-              className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
-            >
-              <h2 className="font-display font-bold text-lg text-slate-950">
-                Confirm Learner Details for Certificate
-              </h2>
-
-            <div className="space-y-1.5">
-              <label htmlFor="learner-name" className="block text-xs font-semibold text-slate-800">
-                Full Name (printed on certificate &amp; badge) *
-              </label>
-              <input
-                id="learner-name"
-                type="text"
-                value={learnerName}
-                onChange={(e) => {
-                  setLearnerName(e.target.value);
-                  if (nameError) setNameError(null);
-                }}
-                placeholder="e.g. Aarav Sharma"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-              />
-              {nameError && <p className="text-xs text-rose-700 font-medium">{nameError}</p>}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="learner-org" className="block text-xs font-semibold text-slate-800">
-                Organization / College / Roll ID (optional)
-              </label>
-              <input
-                id="learner-org"
-                type="text"
-                value={learnerOrg}
-                onChange={(e) => setLearnerOrg(e.target.value)}
-                placeholder="e.g. B.Tech CSE · Batch 2026"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-              />
-            </div>
-
-            <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={shuffleEnabled}
-                onChange={(e) => setShuffleEnabled(e.target.checked)}
-                className="w-4 h-4 rounded accent-blue-700"
-              />
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <Shuffle className="w-3.5 h-3.5 text-slate-500" />
-                Shuffle question order
-              </span>
-            </label>
-
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-700 text-white text-sm font-semibold hover:bg-blue-600 transition-colors cursor-pointer"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              <span>Start 25-MCQ Assessment</span>
-            </button>
-          </form>
           </div>
 
           {/* Badge Tiers & Criteria */}
