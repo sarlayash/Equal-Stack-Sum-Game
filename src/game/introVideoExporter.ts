@@ -369,14 +369,27 @@ export interface VideoExportController {
 
 export function pickSupportedMimeType(): string | null {
   if (typeof MediaRecorder === 'undefined') return null;
-  const candidates = [
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
-    'video/mp4',
-  ];
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent.toLowerCase() : '';
+  const isAppleSafari =
+    /safari/.test(ua) && !/chrome|crios|chromium|edg|edgios|fxios|firefox|opr|opera/.test(ua);
+
+  const candidates = isAppleSafari
+    ? [
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm',
+      ]
+    : [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4',
+      ];
   for (const type of candidates) {
-    if (MediaRecorder.isTypeSupported(type)) return type;
+    if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(type)) {
+      return type;
+    }
   }
   return null;
 }
@@ -418,6 +431,9 @@ export function exportIntroVideo(
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (AudioCtx) {
       audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
       const dest = audioCtx.createMediaStreamDestination();
       const master = audioCtx.createGain();
       master.gain.value = 0.08;
@@ -484,17 +500,19 @@ export function exportIntroVideo(
   recorder.onstop = () => {
     cleanup();
     if (cancelled) return;
-    const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+    const resolvedType = (recorder.mimeType || mimeType || 'video/mp4').toLowerCase();
+    const ext = resolvedType.includes('mp4') ? 'mp4' : 'webm';
     const filename = `equilibrium-intro-${lang === 'hi' ? 'hindi' : 'english'}.${ext}`;
-    const blob = new Blob(chunks, { type: mimeType.split(';')[0] });
+    const blob = new Blob(chunks, { type: resolvedType.split(';')[0] });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
+    link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
     onProgress(100);
     onDone(filename);
   };

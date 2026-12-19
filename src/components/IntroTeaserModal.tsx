@@ -100,6 +100,18 @@ export const IntroTeaserModal: React.FC<IntroTeaserModalProps> = ({
   );
 
   useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const warmVoices = () => {
+      window.speechSynthesis.getVoices();
+    };
+    warmVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', warmVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', warmVoices);
+    };
+  }, []);
+
+  useEffect(() => {
     if (open) {
       setElapsed(0);
       setIsPlaying(true);

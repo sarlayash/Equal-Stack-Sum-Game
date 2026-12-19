@@ -17,6 +17,26 @@ An interactive greedy algorithm video game built with React, TypeScript, Tailwin
 - `Space` — Auto-step greedy move (or step forward in Algorithm Lab)
 - `R` — Reset current level
 
+## Install as an App (iPhone, iPad & MacBook)
+
+Equilibrium is an offline-ready Progressive Web App (PWA) that works across Apple, Android, and Windows devices.
+
+### iPhone & iPad (Safari)
+1. Open the app URL in **Safari** (if opened from LinkedIn, WhatsApp, or Instagram, choose **Open in Safari** first).
+2. Tap the **Share** icon (bottom toolbar on iPhone, top toolbar on iPad).
+3. Scroll down and tap **Add to Home Screen**, then tap **Add**.
+4. **Audio tip:** Flip off the side **Silent / Ring switch** to hear game chimes.
+5. **Voice tip:** For Hindi or English voiceover, download voices in *Settings → Accessibility → Spoken Content → Voices*.
+6. **Downloads:** Certificates (PNG) and 30s intro videos save directly to **Files → Downloads**.
+
+### MacBook (macOS)
+- **Safari (macOS Sonoma or newer):** Click **File → Add to Dock…** (or **Share → Add to Dock**), then click **Add** to run Equilibrium as a standalone Dock app.
+- **Chrome / Edge:** Click the **Install** icon on the right side of the address bar (or menu → *Save and share → Install page as app…*).
+- **Exported Videos:** Safari exports **MP4** (QuickTime-ready); Chrome/Edge exports **WebM**.
+
+### Android & Windows PC
+- Open in **Chrome** or **Edge**, tap the menu (**⋮**) or address-bar install icon, and choose **Install app** / **Add to Home screen**.
+
 ## Local Development
 
 ```bash

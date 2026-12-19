@@ -236,7 +236,14 @@ export const VoiceAssistantWidget: React.FC<VoiceAssistantWidgetProps> = ({
   }, [messages, open]);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const warmVoices = () => {
+      window.speechSynthesis.getVoices();
+    };
+    warmVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', warmVoices);
     return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', warmVoices);
       stopSpeech();
       try {
         recogRef.current?.stop();
@@ -346,12 +353,12 @@ export const VoiceAssistantWidget: React.FC<VoiceAssistantWidgetProps> = ({
       : ['Give me a hint', 'Explain Sample 0', 'Time complexity', 'How to earn certificate?'];
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 flex flex-col items-end gap-2">
       {open && (
         <div
           role="dialog"
           aria-label="Bilingual Voice Assistant"
-          className="w-[340px] max-w-[calc(100vw-2rem)] h-[460px] max-h-[75vh] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+          className="w-[340px] max-w-[calc(100vw-2rem)] h-[460px] max-h-[75dvh] rounded-2xl bg-white border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="shrink-0 px-4 py-3 bg-slate-950 text-white flex items-center justify-between gap-2">

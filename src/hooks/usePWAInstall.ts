@@ -5,10 +5,13 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+export type InstallPlatform = 'ios' | 'macos-safari' | 'macos-other' | 'other';
+
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [platform, setPlatform] = useState<InstallPlatform>('other');
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
 
   useEffect(() => {
     const isStandalone =
@@ -17,7 +20,27 @@ export function usePWAInstall() {
     setIsInstalled(isStandalone);
 
     const ua = window.navigator.userAgent.toLowerCase();
-    setIsIOS(/iphone|ipad|ipod/.test(ua));
+    const maxTouchPoints = window.navigator.maxTouchPoints || 0;
+
+    // Detect iPhone, iPod, iPad, and iPadOS 13+ (which reports as Macintosh with touch points)
+    const isIOSDevice =
+      /iphone|ipad|ipod/.test(ua) || (/macintosh/.test(ua) && maxTouchPoints > 1);
+    const isMacOS = /macintosh|mac os x/.test(ua) && !isIOSDevice;
+    const isSafari =
+      /safari/.test(ua) && !/chrome|crios|chromium|edg|edgios|fxios|firefox|opr|opera/.test(ua);
+    const inApp = /linkedinapp|instagram|fban|fbav|whatsapp|snapchat|twitter|line\//.test(ua);
+
+    setIsInAppBrowser(inApp);
+
+    if (isIOSDevice) {
+      setPlatform('ios');
+    } else if (isMacOS && isSafari) {
+      setPlatform('macos-safari');
+    } else if (isMacOS) {
+      setPlatform('macos-other');
+    } else {
+      setPlatform('other');
+    }
 
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -53,7 +76,10 @@ export function usePWAInstall() {
   return {
     isInstallable: !!deferredPrompt,
     isInstalled,
-    isIOS,
+    isIOS: platform === 'ios',
+    isMac: platform === 'macos-safari' || platform === 'macos-other',
+    isInAppBrowser,
+    platform,
     install,
   };
 }

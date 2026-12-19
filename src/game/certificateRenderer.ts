@@ -389,11 +389,39 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
 }
 
 export function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): void {
-  const dataUrl = canvas.toDataURL('image/png');
-  const link = document.createElement('a');
-  link.download = filename;
-  link.href = dataUrl;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
+  const triggerDataUrlFallback = () => {
+    const dataUrl = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = dataUrl;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  if (typeof canvas.toBlob === 'function') {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          triggerDataUrlFallback();
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = url;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      },
+      'image/png',
+      1
+    );
+    return;
+  }
+
+  triggerDataUrlFallback();
 }

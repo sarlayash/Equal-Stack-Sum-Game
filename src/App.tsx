@@ -135,6 +135,19 @@ export default function App() {
     return () => window.clearInterval(id);
   }, []);
 
+  // Unlock Web Audio on first tap/click for iPhone, iPad, and MacBook Safari
+  useEffect(() => {
+    const handleFirstGesture = () => {
+      soundEngine.unlock();
+    };
+    window.addEventListener('pointerdown', handleFirstGesture, { once: true, passive: true });
+    window.addEventListener('touchstart', handleFirstGesture, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('touchstart', handleFirstGesture);
+    };
+  }, []);
+
   const fxIdRef = useRef(1);
   const timeoutsRef = useRef<number[]>([]);
 
@@ -1438,7 +1451,7 @@ export default function App() {
       />
 
       {/* Global Footer with Powered By Kapil branding & Live Date/Time */}
-      <footer className="mt-8 border-t border-slate-200 bg-white pb-16 sm:pb-0">
+      <footer className="mt-8 border-t border-slate-200 bg-white pb-[max(4.5rem,calc(env(safe-area-inset-bottom)+4rem))] sm:pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
           <div className="flex flex-wrap items-center gap-2.5">
             <BrandLogo size="sm" />
@@ -1447,7 +1460,7 @@ export default function App() {
             <span>Equilibrium — Greedy Equal Stack Sum</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <PWAInstallButton variant="compact" />
+            <PWAInstallButton variant="compact" forceGuideLabel="iPhone / Mac Guide" />
             <button
               type="button"
               onClick={() => setTeaserOpen(true)}
