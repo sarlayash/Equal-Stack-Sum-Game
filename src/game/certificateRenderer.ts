@@ -10,6 +10,7 @@ import {
   getBadgeTier,
   type AssessmentRecord,
 } from './assessmentData';
+import { buildVerificationUrl, drawQrCodeOnCanvas } from './verification';
 
 let cachedLogoImg: HTMLImageElement | null = null;
 let logoLoadPromise: Promise<HTMLImageElement | null> | null = null;
@@ -404,13 +405,34 @@ export function renderCertificateCanvas(
   ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('Founder & Program Director', W / 2, footY + 48);
 
+  // Verified QR Code & Credential ID on bottom-right
+  const certVerifyUrl = buildVerificationUrl(record, 'certificate');
+  const qrSize = 114;
+  const qrX = W - 110 - qrSize;
+  const qrY = footY - 82;
+  drawRoundedRect(ctx, qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 12);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  drawQrCodeOnCanvas(ctx, certVerifyUrl, qrX, qrY, qrSize, { radius: 8, paddingModules: 2 });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
+  ctx.font = '700 11px "JetBrains Mono", monospace';
+  ctx.fillText(record.isDemo ? 'SAMPLE QR' : 'SCAN TO VERIFY', qrX + qrSize / 2, qrY + qrSize + 21);
+
   ctx.textAlign = 'right';
   ctx.fillStyle = '#64748B';
-  ctx.font = '600 14px "JetBrains Mono", monospace';
-  ctx.fillText('CREDENTIAL ID', W - 110, footY - 32);
+  ctx.font = '600 13px "JetBrains Mono", monospace';
+  ctx.fillText('CREDENTIAL ID', qrX - 24, footY - 32);
   ctx.fillStyle = '#0F172A';
-  ctx.font = '700 21px "JetBrains Mono", monospace';
-  ctx.fillText(credentialId, W - 110, footY, 320);
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.fillText(credentialId, qrX - 24, footY, 240);
+  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
+  ctx.font = '600 12px "JetBrains Mono", monospace';
+  ctx.fillText(record.isDemo ? 'DEMO PREVIEW ONLY' : 'SHA-256 VERIFIED', qrX - 24, footY + 24);
 
   // Diagonal Demo Watermark so sample previews cannot be mistaken for issued credentials
   if (record.isDemo) {
@@ -463,12 +485,12 @@ export function renderBadgeCanvas(
   ctx.fill();
 
   const cx = S / 2;
-  const cy = 376;
+  const cy = 342;
 
   // Outer shield ring
   ctx.beginPath();
-  ctx.arc(cx, cy, 246, 0, Math.PI * 2);
-  const ringGrad = ctx.createLinearGradient(cx - 246, cy - 246, cx + 246, cy + 246);
+  ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+  const ringGrad = ctx.createLinearGradient(cx - 240, cy - 240, cx + 240, cy + 240);
   ringGrad.addColorStop(0, tier.accentHex);
   ringGrad.addColorStop(0.5, tier.primaryHex);
   ringGrad.addColorStop(1, tier.secondaryHex);
@@ -477,12 +499,12 @@ export function renderBadgeCanvas(
 
   // Inner circle
   ctx.beginPath();
-  ctx.arc(cx, cy, 214, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 208, 0, Math.PI * 2);
   ctx.fillStyle = '#141A23';
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(cx, cy, 198, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 192, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(255,255,255,0.22)';
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 8]);
@@ -490,43 +512,76 @@ export function renderBadgeCanvas(
   ctx.setLineDash([]);
 
   // Official Bespoke Equilibrium Brand Logo inside badge medallion
-  drawOfficialBrandLogo(ctx, cx, cy - 72, 118, tier.accentHex, logoImg);
+  drawOfficialBrandLogo(ctx, cx, cy - 68, 114, tier.accentHex, logoImg);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = record.isDemo ? '#FB7185' : '#FCD34D';
-  ctx.font = '700 21px "JetBrains Mono", monospace';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
   ctx.fillText(record.isDemo ? 'DEMO PREVIEW' : 'VERIFIED BADGE', cx, cy + 44);
 
   ctx.fillStyle = '#FFFFFF';
-  let titleSize = 36;
+  let titleSize = 34;
   ctx.font = `700 ${titleSize}px "Bricolage Grotesque", sans-serif`;
-  while (ctx.measureText(tier.title).width > 330 && titleSize > 24) {
+  while (ctx.measureText(tier.title).width > 320 && titleSize > 22) {
     titleSize -= 2;
     ctx.font = `700 ${titleSize}px "Bricolage Grotesque", sans-serif`;
   }
-  ctx.fillText(tier.title, cx, cy + 94);
+  ctx.fillText(tier.title, cx, cy + 92);
 
   ctx.fillStyle = '#CBD5E1';
-  ctx.font = '700 27px "JetBrains Mono", monospace';
-  ctx.fillText(`${record.score}/${record.total} · ${record.percent}%`, cx, cy + 142);
+  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.fillText(`${record.score}/${record.total} · ${record.percent}%`, cx, cy + 138);
 
-  // Learner Name & Footer
+  // Subtle horizontal divider above authenticated footer strip
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(68, 628);
+  ctx.lineTo(S - 68, 628);
+  ctx.stroke();
+
+  // Left: Learner Name, Timestamp, Powered By Kapil + Credential ID
+  ctx.textAlign = 'left';
   ctx.fillStyle = '#FFFFFF';
-  let nameSize = 42;
+  let nameSize = 38;
   ctx.font = `700 ${nameSize}px "Bricolage Grotesque", sans-serif`;
-  while (ctx.measureText(record.learnerName).width > 740 && nameSize > 24) {
+  while (ctx.measureText(record.learnerName).width > 560 && nameSize > 22) {
     nameSize -= 2;
     ctx.font = `700 ${nameSize}px "Bricolage Grotesque", sans-serif`;
   }
-  ctx.fillText(record.learnerName, cx, 696);
+  ctx.fillText(record.learnerName, 76, 700, 560);
 
   ctx.fillStyle = '#94A3B8';
-  ctx.font = '500 20px "JetBrains Mono", monospace';
-  ctx.fillText(formatDateTime(record.issuedAtIso), cx, 744, 760);
+  ctx.font = '500 18px "JetBrains Mono", monospace';
+  ctx.fillText(formatDateTime(record.issuedAtIso), 76, 744, 560);
 
   ctx.fillStyle = '#F59E0B';
-  ctx.font = '700 22px "Bricolage Grotesque", sans-serif';
-  ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, cx, 808, 760);
+  ctx.font = '700 20px "Bricolage Grotesque", sans-serif';
+  ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, 76, 788, 560);
+
+  ctx.fillStyle = record.isDemo ? '#FB7185' : '#34D399';
+  ctx.font = '600 15px "JetBrains Mono", monospace';
+  ctx.fillText(
+    record.isDemo ? 'SAMPLE PREVIEW ONLY' : 'AUTHENTIC · SHA-256 SEALED',
+    76,
+    820,
+    560
+  );
+
+  // Right: Scannable Verified QR Code plate
+  const badgeVerifyUrl = buildVerificationUrl(record, 'badge');
+  const bQrSize = 136;
+  const bQrX = S - 76 - bQrSize;
+  const bQrY = 656;
+  drawQrCodeOnCanvas(ctx, badgeVerifyUrl, bQrX, bQrY, bQrSize, {
+    radius: 12,
+    paddingModules: 2,
+  });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = record.isDemo ? '#FDA4AF' : '#6EE7B7';
+  ctx.font = '700 13px "JetBrains Mono", monospace';
+  ctx.fillText(record.isDemo ? 'SAMPLE QR' : 'SCAN TO VERIFY', bQrX + bQrSize / 2, bQrY + bQrSize + 24);
 
   if (record.isDemo) {
     ctx.save();
@@ -823,34 +878,66 @@ export function renderLorCanvas(
   ctx.font = '500 15px "JetBrains Mono", monospace';
   ctx.fillText('Equilibrium — Greedy Algorithm Mastery Platform', 98, sigTopY + 208);
 
-  // Right-side official seal box with brand logo
-  const sealX = W - 266;
-  const sealY = sigTopY + 96;
-  drawRoundedRect(ctx, sealX - 168, sealY - 88, 336, 188, 16);
+  // Right-side official Verified Seal Box with Brand Logo + Scannable QR Code
+  const sealBoxW = 556;
+  const sealBoxH = 204;
+  const sealBoxX = W - 98 - sealBoxW;
+  const sealBoxY = sigTopY + 10;
+  drawRoundedRect(ctx, sealBoxX, sealBoxY, sealBoxW, sealBoxH, 16);
   ctx.fillStyle = '#F8FAFC';
   ctx.fill();
   ctx.strokeStyle = '#CBD5E1';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  drawOfficialBrandLogo(ctx, sealX - 102, sealY + 4, 82, tier.accentHex, logoImg);
+  drawOfficialBrandLogo(ctx, sealBoxX + 64, sealBoxY + 86, 78, tier.accentHex, logoImg);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 11px "JetBrains Mono", monospace';
+  ctx.fillText('BY KAPIL', sealBoxX + 64, sealBoxY + 150);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = tier.primaryHex;
+  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
   ctx.font = '700 13px "JetBrains Mono", monospace';
-  ctx.fillText('VERIFIED SEAL', sealX - 42, sealY - 26);
+  ctx.fillText(record.isDemo ? 'DEMO SAMPLE SEAL' : 'VERIFIED SEAL', sealBoxX + 124, sealBoxY + 54);
 
   ctx.fillStyle = '#0F172A';
-  ctx.font = '700 18px "Bricolage Grotesque", sans-serif';
-  ctx.fillText('Equilibrium Certified', sealX - 42, sealY + 4);
+  ctx.font = '700 20px "Bricolage Grotesque", sans-serif';
+  ctx.fillText('Equilibrium Certified', sealBoxX + 124, sealBoxY + 86);
 
-  ctx.fillStyle = '#475569';
-  ctx.font = '600 14px "JetBrains Mono", monospace';
-  ctx.fillText(credentialId, sealX - 42, sealY + 32, 190);
+  ctx.fillStyle = '#334155';
+  ctx.font = '700 16px "JetBrains Mono", monospace';
+  ctx.fillText(credentialId, sealBoxX + 124, sealBoxY + 116, 226);
 
   ctx.fillStyle = '#64748B';
   ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(record.isDemo ? 'Sample Preview' : 'Issued & Timestamped', sealX - 42, sealY + 58);
+  ctx.fillText(
+    record.isDemo ? 'Sample Preview · Scan QR' : 'SHA-256 Sealed · Scan QR',
+    sealBoxX + 124,
+    sealBoxY + 144,
+    230
+  );
+
+  // Authentic QR Code inside LOR seal box
+  const lorVerifyUrl = buildVerificationUrl(record, 'lor');
+  const lQrSize = 136;
+  const lQrX = sealBoxX + sealBoxW - lQrSize - 24;
+  const lQrY = sealBoxY + 22;
+  drawRoundedRect(ctx, lQrX - 5, lQrY - 5, lQrSize + 10, lQrSize + 10, 12);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  drawQrCodeOnCanvas(ctx, lorVerifyUrl, lQrX, lQrY, lQrSize, {
+    radius: 8,
+    paddingModules: 2,
+  });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = record.isDemo ? '#BE123C' : '#047857';
+  ctx.font = '700 11px "JetBrains Mono", monospace';
+  ctx.fillText(record.isDemo ? 'SAMPLE QR' : 'SCAN TO VERIFY', lQrX + lQrSize / 2, lQrY + lQrSize + 21);
 
   // Bottom legal/integrity footer strip
   ctx.strokeStyle = '#E2E8F0';

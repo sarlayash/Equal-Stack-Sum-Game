@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { AssessmentView } from './components/AssessmentView';
 import { BrandLogo } from './components/BrandLogo';
+import { CredentialVerifyModal } from './components/CredentialVerifyModal';
 import { CustomCaseModal } from './components/CustomCaseModal';
 import { DemoCredentialsModal } from './components/DemoCredentialsSection';
 import { IntroTeaserModal } from './components/IntroTeaserModal';
@@ -33,6 +34,7 @@ import { StackStage } from './components/StackStage';
 import { TitleScreen } from './components/TitleScreen';
 import { VoiceAssistantWidget } from './components/VoiceAssistantWidget';
 import { formatDateTime, type AssessmentRecord } from './game/assessmentData';
+import { extractVerifyTokenFromInput } from './game/verification';
 import { soundEngine } from './game/audio';
 import {
   buildCustomLevel,
@@ -126,6 +128,8 @@ export default function App() {
   const [teaserOpen, setTeaserOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [verifyToken, setVerifyToken] = useState<string | null>(null);
   const [liveDateTime, setLiveDateTime] = useState(() => formatDateTime(new Date()));
 
   useEffect(() => {
@@ -146,6 +150,22 @@ export default function App() {
       window.removeEventListener('pointerdown', handleFirstGesture);
       window.removeEventListener('touchstart', handleFirstGesture);
     };
+  }, []);
+
+  // Automatically open authentic credential verifier when a QR code (#verify=...) is scanned
+  useEffect(() => {
+    const checkHashForVerification = () => {
+      if (window.location.hash && window.location.hash.includes('#verify=')) {
+        const extracted = extractVerifyTokenFromInput(window.location.hash);
+        if (extracted) {
+          setVerifyToken(extracted);
+          setVerifyOpen(true);
+        }
+      }
+    };
+    checkHashForVerification();
+    window.addEventListener('hashchange', checkHashForVerification);
+    return () => window.removeEventListener('hashchange', checkHashForVerification);
   }, []);
 
   const fxIdRef = useRef(1);
@@ -653,10 +673,11 @@ export default function App() {
         setTeaserOpen(false);
         setDemoOpen(false);
         setProfileOpen(false);
+        setVerifyOpen(false);
         return;
       }
 
-      if (problemOpen || customOpen || teaserOpen || demoOpen || profileOpen || screen !== 'PLAYING') return;
+      if (problemOpen || customOpen || teaserOpen || demoOpen || profileOpen || verifyOpen || screen !== 'PLAYING') return;
 
       if (mode === 'lab') {
         if (e.key === 'ArrowRight' || e.key === ' ') {
@@ -692,6 +713,7 @@ export default function App() {
     teaserOpen,
     demoOpen,
     profileOpen,
+    verifyOpen,
     screen,
     mode,
     handlePopStack,
@@ -1484,6 +1506,16 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                setVerifyToken(null);
+                setVerifyOpen(true);
+              }}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              Verify QR
+            </button>
+            <button
+              type="button"
               onClick={() => setProblemOpen(true)}
               className="hover:text-slate-950 font-medium cursor-pointer"
             >
@@ -1539,6 +1571,22 @@ export default function App() {
         onSaveProfile={handleSaveProfile}
         onLogOff={handleLogOff}
         onResetProfile={handleResetProfile}
+      />
+
+      {/* Authentic QR Credential Verifier Modal */}
+      <CredentialVerifyModal
+        open={verifyOpen}
+        initialToken={verifyToken}
+        onClose={() => {
+          setVerifyOpen(false);
+          if (window.location.hash.includes('#verify=')) {
+            window.history.replaceState(
+              null,
+              '',
+              window.location.pathname + window.location.search
+            );
+          }
+        }}
       />
 
       {/* Offline Status Indicator */}
