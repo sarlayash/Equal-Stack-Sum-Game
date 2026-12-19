@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ArrowRight, Award, BookOpen, Code2, Film, Play, RotateCw, Star, Zap } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, Code2, Eye, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
 import { CAMPAIGN_LEVELS } from '../game/levels';
+import type { LearnerProfile } from '../game/storage';
 import type { SavedStats } from '../game/types';
 import heroBayImg from '../assets/images/foundry_bay_hero_1797649194205.jpg';
 import { BrandLogo } from './BrandLogo';
@@ -9,6 +10,7 @@ import { QrShareCard } from './QrShareCard';
 
 interface TitleScreenProps {
   stats: SavedStats;
+  profile: LearnerProfile | null;
   liveDateTime: string;
   onStartCampaign: () => void;
   onStartArcade: () => void;
@@ -16,6 +18,8 @@ interface TitleScreenProps {
   onOpenLevels: () => void;
   onOpenProblem: () => void;
   onOpenAssessment: () => void;
+  onOpenDemoCredentials: () => void;
+  onOpenProfile: () => void;
   onOpenTeaser: () => void;
   onPlaySample: (sampleIndex: 0 | 1) => void;
 }
@@ -24,6 +28,7 @@ const HERO_IMG_SRC = heroBayImg;
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   stats,
+  profile,
   liveDateTime,
   onStartCampaign,
   onStartArcade,
@@ -31,6 +36,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenLevels,
   onOpenProblem,
   onOpenAssessment,
+  onOpenDemoCredentials,
+  onOpenProfile,
   onOpenTeaser,
   onPlaySample,
 }) => {
@@ -115,12 +122,32 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <span>Algorithm Lab</span>
               </button>
 
+              <button
+                type="button"
+                onClick={onOpenDemoCredentials}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-sm font-semibold hover:bg-amber-100 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Eye className="w-4 h-4 text-amber-700" />
+                <span>Demo Badges &amp; Certs</span>
+              </button>
+
               <PWAInstallButton />
             </div>
 
-            <p className="mt-4 font-mono text-[11px] text-slate-500 tabular-nums">
-              {liveDateTime}
-            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+              <span className="font-mono tabular-nums">{liveDateTime}</span>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-700 cursor-pointer"
+              >
+                <User className="w-3 h-3" />
+                <span>
+                  {profile ? `${profile.name} (Log Off / Reset)` : 'Learner Profile / Reset'}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Direct Sample Launch Strip */}

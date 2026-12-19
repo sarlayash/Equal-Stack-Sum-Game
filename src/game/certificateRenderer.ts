@@ -78,7 +78,9 @@ export function renderCertificateCanvas(
   if (!ctx) return;
 
   const tier = getBadgeTier(record.percent);
-  const credentialId = generateCredentialId(record.learnerName, record.score, record.issuedAtIso);
+  const credentialId = record.isDemo
+    ? record.id
+    : generateCredentialId(record.learnerName, record.score, record.issuedAtIso);
 
   // Background — warm studio parchment-white
   const bgGrad = ctx.createLinearGradient(0, 0, W, H);
@@ -259,6 +261,32 @@ export function renderCertificateCanvas(
   ctx.fillStyle = '#0F172A';
   ctx.font = '700 22px "JetBrains Mono", monospace';
   ctx.fillText(credentialId, W - 110, footY, 320);
+
+  // Diagonal Demo Watermark so sample previews cannot be mistaken for issued credentials
+  if (record.isDemo) {
+    ctx.save();
+    ctx.translate(W / 2, H / 2 - 20);
+    ctx.rotate(-Math.PI / 10);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.11)';
+    ctx.font = '800 104px "Bricolage Grotesque", sans-serif';
+    ctx.fillText('DEMO PREVIEW', 0, 0);
+    ctx.font = '700 32px "JetBrains Mono", monospace';
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.16)';
+    ctx.fillText('SAMPLE ONLY · SCORE 60%+ TO EARN REAL CERTIFICATE', 0, 56);
+    ctx.restore();
+
+    // Crisp corner sample ribbon badge
+    ctx.save();
+    drawRoundedRect(ctx, W - 308, 76, 224, 48, 12);
+    ctx.fillStyle = '#BE123C';
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText('DEMO SAMPLE', W - 196, 107);
+    ctx.restore();
+  }
 }
 
 export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentRecord): void {
@@ -270,7 +298,9 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
   if (!ctx) return;
 
   const tier = getBadgeTier(record.percent);
-  const credentialId = generateCredentialId(record.learnerName, record.score, record.issuedAtIso);
+  const credentialId = record.isDemo
+    ? record.id
+    : generateCredentialId(record.learnerName, record.score, record.issuedAtIso);
 
   ctx.clearRect(0, 0, S, S);
 
@@ -310,9 +340,9 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
   drawEquilibriumCrest(ctx, cx, cy - 58, 1.45);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#FCD34D';
+  ctx.fillStyle = record.isDemo ? '#FB7185' : '#FCD34D';
   ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.fillText('VERIFIED BADGE', cx, cy + 48);
+  ctx.fillText(record.isDemo ? 'DEMO PREVIEW' : 'VERIFIED BADGE', cx, cy + 48);
 
   ctx.fillStyle = '#FFFFFF';
   let titleSize = 36;
@@ -344,6 +374,18 @@ export function renderBadgeCanvas(canvas: HTMLCanvasElement, record: AssessmentR
   ctx.fillStyle = '#F59E0B';
   ctx.font = '700 22px "Bricolage Grotesque", sans-serif';
   ctx.fillText(`Powered By Kapil  ·  ${credentialId}`, cx, 804, 760);
+
+  if (record.isDemo) {
+    ctx.save();
+    drawRoundedRect(ctx, S / 2 - 125, 58, 250, 44, 12);
+    ctx.fillStyle = '#BE123C';
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText('SAMPLE ONLY', cx, 87);
+    ctx.restore();
+  }
 }
 
 export function downloadCanvasAsPng(canvas: HTMLCanvasElement, filename: string): void {

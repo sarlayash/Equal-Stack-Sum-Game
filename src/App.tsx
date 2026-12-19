@@ -12,6 +12,7 @@ import {
   StepForward,
   Undo2,
   Upload,
+  User,
   Volume2,
   VolumeX,
   Zap,
@@ -19,17 +20,19 @@ import {
 import { AssessmentView } from './components/AssessmentView';
 import { BrandLogo } from './components/BrandLogo';
 import { CustomCaseModal } from './components/CustomCaseModal';
+import { DemoCredentialsModal } from './components/DemoCredentialsSection';
 import { IntroTeaserModal } from './components/IntroTeaserModal';
 import { JavaCodeTrace } from './components/JavaCodeTrace';
 import { LevelSelectView } from './components/LevelSelectView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProblemBriefModal } from './components/ProblemBriefModal';
+import { ProfileControlsModal } from './components/ProfileControlsModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RoundSummaryOverlay } from './components/RoundSummaryOverlay';
 import { StackStage } from './components/StackStage';
 import { TitleScreen } from './components/TitleScreen';
 import { VoiceAssistantWidget } from './components/VoiceAssistantWidget';
-import { formatDateTime } from './game/assessmentData';
+import { formatDateTime, type AssessmentRecord } from './game/assessmentData';
 import { soundEngine } from './game/audio';
 import {
   buildCustomLevel,
@@ -41,7 +44,18 @@ import {
   solveGreedy,
 } from './game/engine';
 import { CAMPAIGN_LEVELS } from './game/levels';
-import { loadStats, recordLevelCompletion, saveStats } from './game/storage';
+import {
+  clearLearnerProfile,
+  loadAssessmentHistory,
+  loadLearnerProfile,
+  loadStats,
+  recordLevelCompletion,
+  resetAllProfileData,
+  saveAssessmentRecord,
+  saveLearnerProfile,
+  saveStats,
+  type LearnerProfile,
+} from './game/storage';
 import {
   STACK_META,
   type EjectingCrate,
@@ -98,10 +112,20 @@ export default function App() {
   const [ejectingCrates, setEjectingCrates] = useState<EjectingCrate[]>([]);
   const [feedbacks, setFeedbacks] = useState<FloatingFeedback[]>([]);
 
+  // Learner Profile & Credentials State
+  const [profile, setProfile] = useState<LearnerProfile | null>(() => loadLearnerProfile());
+  const [assessmentHistory, setAssessmentHistory] = useState<AssessmentRecord[]>(() =>
+    loadAssessmentHistory()
+  );
+  const [profileResetToken, setProfileResetToken] = useState(0);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
   // Modals & Live Clock
   const [problemOpen, setProblemOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [teaserOpen, setTeaserOpen] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [liveDateTime, setLiveDateTime] = useState(() => formatDateTime(new Date()));
 
   useEffect(() => {
@@ -614,10 +638,12 @@ export default function App() {
         setProblemOpen(false);
         setCustomOpen(false);
         setTeaserOpen(false);
+        setDemoOpen(false);
+        setProfileOpen(false);
         return;
       }
 
-      if (problemOpen || customOpen || teaserOpen || screen !== 'PLAYING') return;
+      if (problemOpen || customOpen || teaserOpen || demoOpen || profileOpen || screen !== 'PLAYING') return;
 
       if (mode === 'lab') {
         if (e.key === 'ArrowRight' || e.key === ' ') {
@@ -651,6 +677,8 @@ export default function App() {
     problemOpen,
     customOpen,
     teaserOpen,
+    demoOpen,
+    profileOpen,
     screen,
     mode,
     handlePopStack,
@@ -662,6 +690,61 @@ export default function App() {
     resetRoundState,
     currentLevel,
   ]);
+
+  const showNotice = useCallback(
+    (msg: string) => {
+      setStatusNotice(msg);
+      schedule(() => {
+        setStatusNotice((curr) => (curr === msg ? null : curr));
+      }, 4200);
+    },
+    [schedule]
+  );
+
+  const handleSaveProfile = useCallback(
+    (name: string, org?: string) => {
+      const saved = saveLearnerProfile({
+        name,
+        org,
+        signedInAtIso: new Date().toISOString(),
+      });
+      setProfile(saved);
+      showNotice(`Signed in as ${saved.name}.`);
+    },
+    [showNotice]
+  );
+
+  const handleRecordCreated = useCallback((record: AssessmentRecord) => {
+    const nextHistory = saveAssessmentRecord(record);
+    setAssessmentHistory(nextHistory);
+  }, []);
+
+  const handleLogOff = useCallback(() => {
+    clearLearnerProfile();
+    setProfile(null);
+    setLabPlaying(false);
+    setScreen('TITLE');
+    showNotice('Logged off. Your scores and saved certificates remain on this device.');
+  }, [showNotice]);
+
+  const handleResetProfile = useCallback(() => {
+    const fresh = resetAllProfileData();
+    soundEngine.setEnabled(fresh.soundEnabled);
+    setStats(fresh);
+    setProfile(null);
+    setAssessmentHistory([]);
+    setProfileResetToken((t) => t + 1);
+    setLabPlaying(false);
+    setScore(0);
+    setCombo(0);
+    setMistakes(0);
+    setMoveHistory([]);
+    setPointers([0, 0, 0]);
+    setCurrentLevel(CAMPAIGN_LEVELS[0]);
+    setRoundStatus('ACTIVE');
+    setScreen('TITLE');
+    showNotice('Profile reset complete. All local progress and credentials have been cleared.');
+  }, [showNotice]);
 
   const currentCampaignIdx = CAMPAIGN_LEVELS.findIndex((l) => l.id === currentLevel.id);
   const hasNextLevel =
@@ -747,16 +830,47 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: Single primary action */}
-          <button
-            type="button"
-            onClick={() => (screen === 'PLAYING' ? setCustomOpen(true) : startContinueCampaign())}
-            className="px-4 py-2 rounded-lg bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {screen === 'PLAYING' ? 'Custom Input' : 'Play Now'}
-          </button>
+          {/* Zone 3: Profile/Logoff + Primary action */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              aria-label="Open learner profile, log off, or reset"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <User className="w-3.5 h-3.5 text-slate-600" />
+              <span className="hidden sm:inline max-w-[120px] truncate">
+                {profile ? profile.name : 'Profile'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => (screen === 'PLAYING' ? setCustomOpen(true) : startContinueCampaign())}
+              className="px-4 py-2 rounded-lg bg-slate-950 text-white text-xs font-semibold hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {screen === 'PLAYING' ? 'Custom Input' : 'Play Now'}
+            </button>
+          </div>
         </div>
       </header>
+
+      {/* Inline Session Notice Banner (Log Off / Sign In / Reset) */}
+      {statusNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-emerald-700 text-white text-xs font-medium px-4 py-2 flex items-center justify-center gap-3"
+        >
+          <span>{statusNotice}</span>
+          <button
+            type="button"
+            onClick={() => setStatusNotice(null)}
+            className="underline font-semibold hover:text-emerald-100 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Compact Mobile Navigation Row (< md) */}
       <nav
@@ -827,6 +941,20 @@ export default function App() {
         >
           Problem
         </button>
+        <button
+          type="button"
+          onClick={() => setDemoOpen(true)}
+          className="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 bg-amber-50 text-amber-900 border border-amber-200 cursor-pointer"
+        >
+          Demo Certs
+        </button>
+        <button
+          type="button"
+          onClick={() => setProfileOpen(true)}
+          className="px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 bg-slate-100 text-slate-700 cursor-pointer"
+        >
+          {profile ? 'Log Off / Reset' : 'Profile'}
+        </button>
       </nav>
 
       {/* Main Content */}
@@ -834,6 +962,7 @@ export default function App() {
         {screen === 'TITLE' && (
           <TitleScreen
             stats={stats}
+            profile={profile}
             liveDateTime={liveDateTime}
             onStartCampaign={startContinueCampaign}
             onStartArcade={startArcade}
@@ -841,6 +970,8 @@ export default function App() {
             onOpenLevels={() => setScreen('LEVELS')}
             onOpenProblem={() => setProblemOpen(true)}
             onOpenAssessment={() => setScreen('ASSESSMENT')}
+            onOpenDemoCredentials={() => setDemoOpen(true)}
+            onOpenProfile={() => setProfileOpen(true)}
             onOpenTeaser={() => setTeaserOpen(true)}
             onPlaySample={handlePlaySample}
           />
@@ -854,7 +985,17 @@ export default function App() {
           />
         )}
 
-        {screen === 'ASSESSMENT' && <AssessmentView />}
+        {screen === 'ASSESSMENT' && (
+          <AssessmentView
+            profile={profile}
+            history={assessmentHistory}
+            onSaveProfile={handleSaveProfile}
+            onRecordCreated={handleRecordCreated}
+            onLogOff={handleLogOff}
+            onOpenProfileControls={() => setProfileOpen(true)}
+            profileResetToken={profileResetToken}
+          />
+        )}
 
         {screen === 'PLAYING' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
@@ -1323,10 +1464,24 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setDemoOpen(true)}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              Demo Badges
+            </button>
+            <button
+              type="button"
               onClick={() => setProblemOpen(true)}
               className="hover:text-slate-950 font-medium cursor-pointer"
             >
               Problem Brief
+            </button>
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              className="hover:text-slate-950 font-medium cursor-pointer"
+            >
+              {profile ? 'Log Off / Reset' : 'Profile / Reset'}
             </button>
             <span className="font-mono text-[11px] text-slate-500 tabular-nums">
               {liveDateTime}
@@ -1349,6 +1504,28 @@ export default function App() {
         initialStacks={currentLevel.stacks}
         onClose={() => setCustomOpen(false)}
         onLoad={handleLoadCustom}
+      />
+
+      {/* Demo Badges & Certificates Preview Modal */}
+      <DemoCredentialsModal
+        open={demoOpen}
+        onClose={() => setDemoOpen(false)}
+        defaultName={profile?.name}
+        defaultOrg={profile?.org}
+        onStartAssessment={() => setScreen('ASSESSMENT')}
+      />
+
+      {/* Learner Profile, Log Off & Reset Modal */}
+      <ProfileControlsModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        profile={profile}
+        stats={stats}
+        assessmentCount={assessmentHistory.length}
+        liveDateTime={liveDateTime}
+        onSaveProfile={handleSaveProfile}
+        onLogOff={handleLogOff}
+        onResetProfile={handleResetProfile}
       />
 
       {/* Offline Status Indicator */}

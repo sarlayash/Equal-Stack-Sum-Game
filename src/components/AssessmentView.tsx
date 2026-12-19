@@ -7,9 +7,11 @@ import {
   Clock,
   Download,
   Flag,
+  LogOut,
   Play,
   RotateCcw,
   Shuffle,
+  User,
   XCircle,
 } from 'lucide-react';
 import {
@@ -29,7 +31,8 @@ import {
   renderBadgeCanvas,
   renderCertificateCanvas,
 } from '../game/certificateRenderer';
-import { loadAssessmentHistory, saveAssessmentRecord } from '../game/storage';
+import { type LearnerProfile } from '../game/storage';
+import { DemoCredentialsSection } from './DemoCredentialsSection';
 
 type Phase = 'INTRO' | 'EXAM' | 'RESULTS';
 
@@ -42,10 +45,28 @@ function shuffleQuestions(list: McqQuestion[]): McqQuestion[] {
   return arr;
 }
 
-export const AssessmentView: React.FC = () => {
+interface AssessmentViewProps {
+  profile: LearnerProfile | null;
+  history: AssessmentRecord[];
+  onSaveProfile: (name: string, org?: string) => void;
+  onRecordCreated: (record: AssessmentRecord) => void;
+  onLogOff: () => void;
+  onOpenProfileControls: () => void;
+  profileResetToken: number;
+}
+
+export const AssessmentView: React.FC<AssessmentViewProps> = ({
+  profile,
+  history,
+  onSaveProfile,
+  onRecordCreated,
+  onLogOff,
+  onOpenProfileControls,
+  profileResetToken,
+}) => {
   const [phase, setPhase] = useState<Phase>('INTRO');
-  const [learnerName, setLearnerName] = useState('');
-  const [learnerOrg, setLearnerOrg] = useState('');
+  const [learnerName, setLearnerName] = useState(profile?.name ?? '');
+  const [learnerOrg, setLearnerOrg] = useState(profile?.org ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
   const [shuffleEnabled, setShuffleEnabled] = useState(false);
 
@@ -57,9 +78,25 @@ export const AssessmentView: React.FC = () => {
   const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const [nowStr, setNowStr] = useState(() => formatDateTime(new Date()));
-  const [history, setHistory] = useState<AssessmentRecord[]>(() => loadAssessmentHistory());
   const [activeRecord, setActiveRecord] = useState<AssessmentRecord | null>(null);
   const [showReview, setShowReview] = useState(true);
+
+  useEffect(() => {
+    setLearnerName(profile?.name ?? '');
+    setLearnerOrg(profile?.org ?? '');
+  }, [profile]);
+
+  useEffect(() => {
+    if (profileResetToken > 0) {
+      setPhase('INTRO');
+      setLearnerName('');
+      setLearnerOrg('');
+      setActiveRecord(null);
+      setAnswers({});
+      setFlagged({});
+      setConfirmSubmit(false);
+    }
+  }, [profileResetToken]);
 
   const certCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const badgeCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -124,6 +161,7 @@ export const AssessmentView: React.FC = () => {
       return;
     }
     setNameError(null);
+    onSaveProfile(learnerName.trim(), learnerOrg.trim() || undefined);
     setQuestions(shuffleEnabled ? shuffleQuestions(ASSESSMENT_QUESTIONS) : ASSESSMENT_QUESTIONS);
     setCurrentIdx(0);
     setAnswers({});
@@ -174,8 +212,7 @@ export const AssessmentView: React.FC = () => {
       categoryScores,
     };
 
-    const nextHistory = saveAssessmentRecord(record);
-    setHistory(nextHistory);
+    onRecordCreated(record);
     setActiveRecord(record);
     setConfirmSubmit(false);
     setPhase('RESULTS');
@@ -236,13 +273,50 @@ export const AssessmentView: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Registration Form */}
-          <form
-            onSubmit={handleStart}
-            className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
-          >
-            <h2 className="font-display font-bold text-lg text-slate-950">
-              Enter Learner Details
-            </h2>
+          <div className="lg:col-span-7 space-y-5">
+            {/* Active Session & Quick Logoff/Reset Strip */}
+            <div className="rounded-xl bg-white border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <User className="w-4 h-4 text-slate-500 shrink-0" />
+                <span className="truncate text-slate-700">
+                  {profile ? (
+                    <>
+                      Signed in as <strong className="text-slate-950">{profile.name}</strong>
+                    </>
+                  ) : (
+                    'Guest session — sign in below to save learner details'
+                  )}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {profile && (
+                  <button
+                    type="button"
+                    onClick={onLogOff}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Log Off</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenProfileControls}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset / Profile</span>
+                </button>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleStart}
+              className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
+            >
+              <h2 className="font-display font-bold text-lg text-slate-950">
+                Enter Learner Details
+              </h2>
 
             <div className="space-y-1.5">
               <label htmlFor="learner-name" className="block text-xs font-semibold text-slate-800">
@@ -297,6 +371,7 @@ export const AssessmentView: React.FC = () => {
               <span>Start 25-MCQ Assessment</span>
             </button>
           </form>
+          </div>
 
           {/* Badge Tiers & Criteria */}
           <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-6 space-y-4">
@@ -392,6 +467,14 @@ export const AssessmentView: React.FC = () => {
             </div>
           </section>
         )}
+
+        {/* Interactive Demo Badges & Certificates Preview Gallery */}
+        <div className="pt-4 border-t border-slate-200">
+          <DemoCredentialsSection
+            defaultName={learnerName || profile?.name}
+            defaultOrg={learnerOrg || profile?.org}
+          />
+        </div>
       </div>
     );
   }
@@ -662,6 +745,14 @@ export const AssessmentView: React.FC = () => {
           >
             <RotateCcw className="w-4 h-4" />
             <span>Retake</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenProfileControls}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Log Off / Reset</span>
           </button>
         </div>
       </div>

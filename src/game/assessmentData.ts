@@ -50,6 +50,7 @@ export interface AssessmentRecord {
   badgeTierId: BadgeTier['id'];
   bonusBadgeIds: string[];
   categoryScores: Record<McqCategory, { correct: number; total: number }>;
+  isDemo?: boolean;
 }
 
 export const PASS_PERCENT = 60;
@@ -557,3 +558,100 @@ export const ASSESSMENT_QUESTIONS: McqQuestion[] = [
       'Avoiding regex overhead from Scanner, avoiding recursion depth limits (StackOverflowError on n = 10⁴+), keeping O(1) auxiliary space, and covering core boundary tests meet industry standards.',
   },
 ];
+
+export function buildDemoRecords(learnerName?: string, learnerOrg?: string): AssessmentRecord[] {
+  const name = learnerName?.trim() || 'Demo Learner';
+  const org = learnerOrg?.trim() || 'Sample Preview · Industry Track';
+  const issuedAtIso = new Date().toISOString();
+
+  return [
+    {
+      id: 'DEMO-GM-2026',
+      learnerName: name,
+      learnerOrg: org,
+      score: 25,
+      total: 25,
+      percent: 100,
+      durationSec: 465,
+      issuedAtIso,
+      badgeTierId: 'grandmaster',
+      bonusBadgeIds: ['dry-run-ace', 'java-precision', 'speed-solver', 'perfect-score'],
+      categoryScores: {
+        'Core Rules': { correct: 3, total: 3 },
+        'Dry Run': { correct: 5, total: 5 },
+        'Greedy Proof': { correct: 4, total: 4 },
+        Complexity: { correct: 3, total: 3 },
+        'Java Code': { correct: 4, total: 4 },
+        'Edge Cases': { correct: 3, total: 3 },
+        'System Design': { correct: 3, total: 3 },
+      },
+      isDemo: true,
+    },
+    {
+      id: 'DEMO-ST-2026',
+      learnerName: name,
+      learnerOrg: org,
+      score: 21,
+      total: 25,
+      percent: 84,
+      durationSec: 540,
+      issuedAtIso,
+      badgeTierId: 'strategist',
+      bonusBadgeIds: ['dry-run-ace', 'speed-solver'],
+      categoryScores: {
+        'Core Rules': { correct: 3, total: 3 },
+        'Dry Run': { correct: 5, total: 5 },
+        'Greedy Proof': { correct: 3, total: 4 },
+        Complexity: { correct: 3, total: 3 },
+        'Java Code': { correct: 3, total: 4 },
+        'Edge Cases': { correct: 2, total: 3 },
+        'System Design': { correct: 2, total: 3 },
+      },
+      isDemo: true,
+    },
+    {
+      id: 'DEMO-AR-2026',
+      learnerName: name,
+      learnerOrg: org,
+      score: 17,
+      total: 25,
+      percent: 68,
+      durationSec: 690,
+      issuedAtIso,
+      badgeTierId: 'architect',
+      bonusBadgeIds: ['java-precision'],
+      categoryScores: {
+        'Core Rules': { correct: 3, total: 3 },
+        'Dry Run': { correct: 3, total: 5 },
+        'Greedy Proof': { correct: 2, total: 4 },
+        Complexity: { correct: 2, total: 3 },
+        'Java Code': { correct: 4, total: 4 },
+        'Edge Cases': { correct: 2, total: 3 },
+        'System Design': { correct: 1, total: 3 },
+      },
+      isDemo: true,
+    },
+    {
+      id: 'DEMO-EX-2026',
+      learnerName: name,
+      learnerOrg: org,
+      score: 12,
+      total: 25,
+      percent: 48,
+      durationSec: 780,
+      issuedAtIso,
+      badgeTierId: 'explorer',
+      bonusBadgeIds: [],
+      categoryScores: {
+        'Core Rules': { correct: 3, total: 3 },
+        'Dry Run': { correct: 3, total: 5 },
+        'Greedy Proof': { correct: 1, total: 4 },
+        Complexity: { correct: 2, total: 3 },
+        'Java Code': { correct: 2, total: 4 },
+        'Edge Cases': { correct: 1, total: 3 },
+        'System Design': { correct: 0, total: 3 },
+      },
+      isDemo: true,
+    },
+  ];
+}

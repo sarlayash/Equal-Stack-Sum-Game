@@ -3,6 +3,13 @@ import type { LevelProgress, SavedStats } from './types';
 
 const STORAGE_KEY = 'equilibrium_greedy_game_v1';
 const ASSESSMENT_KEY = 'equilibrium_assessments_v1';
+const PROFILE_KEY = 'equilibrium_learner_profile_v1';
+
+export interface LearnerProfile {
+  name: string;
+  org?: string;
+  signedInAtIso: string;
+}
 
 const DEFAULT_STATS: SavedStats = {
   levelProgress: {},
@@ -90,4 +97,56 @@ export function saveAssessmentRecord(record: AssessmentRecord): AssessmentRecord
     // Ignore storage quota errors gracefully
   }
   return next;
+}
+
+export function loadLearnerProfile(): LearnerProfile | null {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LearnerProfile>;
+    if (!parsed || typeof parsed.name !== 'string' || parsed.name.trim().length < 2) {
+      return null;
+    }
+    return {
+      name: parsed.name.trim(),
+      org: typeof parsed.org === 'string' && parsed.org.trim() ? parsed.org.trim() : undefined,
+      signedInAtIso:
+        typeof parsed.signedInAtIso === 'string' ? parsed.signedInAtIso : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLearnerProfile(profile: LearnerProfile): LearnerProfile {
+  const clean: LearnerProfile = {
+    name: profile.name.trim(),
+    org: profile.org?.trim() || undefined,
+    signedInAtIso: profile.signedInAtIso || new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(clean));
+  } catch {
+    // Ignore storage quota errors gracefully
+  }
+  return clean;
+}
+
+export function clearLearnerProfile(): void {
+  try {
+    localStorage.removeItem(PROFILE_KEY);
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
+
+export function resetAllProfileData(): SavedStats {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(ASSESSMENT_KEY);
+    localStorage.removeItem(PROFILE_KEY);
+  } catch {
+    // Ignore storage errors gracefully
+  }
+  return { ...DEFAULT_STATS, levelProgress: {} };
 }
