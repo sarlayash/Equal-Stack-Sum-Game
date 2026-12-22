@@ -1,33 +1,53 @@
 import React from 'react';
-import { ArrowRight, Star } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Star } from 'lucide-react';
 import { formatNum } from '../game/engine';
-import { CAMPAIGN_LEVELS } from '../game/levels';
-import type { SavedStats, StackLevel } from '../game/types';
+import {
+  ALL_CAMPAIGN_LEVELS,
+  CAMPAIGN_TRACKS,
+  getCampaignLevels,
+} from '../game/levels';
+import type { GameVariant, SavedStats, StackLevel } from '../game/types';
 
 interface LevelSelectViewProps {
   stats: SavedStats;
+  selectedVariant: GameVariant;
+  onSelectVariant: (variant: GameVariant) => void;
   onSelectLevel: (level: StackLevel) => void;
   onOpenCustom: () => void;
 }
 
 export const LevelSelectView: React.FC<LevelSelectViewProps> = ({
   stats,
+  selectedVariant,
+  onSelectVariant,
   onSelectLevel,
   onOpenCustom,
 }) => {
-  const totalStars = Object.values(stats.levelProgress).reduce((a, b) => a + b.stars, 0);
+  const tracks: GameVariant[] = ['top', 'bottom'];
+  const activeMeta = CAMPAIGN_TRACKS[selectedVariant];
+  const activeLevels = getCampaignLevels(selectedVariant);
+
+  const countStars = (levels: StackLevel[]) =>
+    levels.reduce((acc, lvl) => acc + (stats.levelProgress[lvl.id]?.stars ?? 0), 0);
+
+  const countCleared = (levels: StackLevel[]) =>
+    levels.reduce((acc, lvl) => acc + (stats.levelProgress[lvl.id]?.completed ? 1 : 0), 0);
+
+  const combinedStars = countStars(ALL_CAMPAIGN_LEVELS);
+  const combinedMaxStars = ALL_CAMPAIGN_LEVELS.length * 3;
+  const activeStars = countStars(activeLevels);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-slate-950">
-            Campaign Bays
+            Choose a Variation &amp; Bay
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Ten curated scenarios beginning with Sample Input 0 and Sample Input 1 ·{' '}
+            2 game variations · 10 curated levels each ·{' '}
             <span className="font-mono font-semibold text-slate-900 tabular-nums">
-              {totalStars}/{CAMPAIGN_LEVELS.length * 3} stars
+              {combinedStars}/{combinedMaxStars} total stars
             </span>
           </p>
         </div>
@@ -41,31 +61,125 @@ export const LevelSelectView: React.FC<LevelSelectViewProps> = ({
         </button>
       </div>
 
+      {/* 2-Variation Option Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {tracks.map((variant) => {
+          const meta = CAMPAIGN_TRACKS[variant];
+          const isSelected = selectedVariant === variant;
+          const stars = countStars(meta.levels);
+          const cleared = countCleared(meta.levels);
+          const isBottom = variant === 'bottom';
+
+          return (
+            <button
+              key={variant}
+              type="button"
+              onClick={() => onSelectVariant(variant)}
+              aria-pressed={isSelected}
+              className={`text-left rounded-2xl p-5 border-2 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                isSelected
+                  ? isBottom
+                    ? 'bg-emerald-950 text-white border-emerald-500 shadow-md'
+                    : 'bg-slate-950 text-white border-blue-500 shadow-md'
+                  : 'bg-white text-slate-950 border-slate-200 hover:border-slate-400'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold uppercase tracking-wide">
+                    {isBottom ? (
+                      <ArrowDown className={`w-3.5 h-3.5 ${isSelected ? 'text-emerald-300' : 'text-emerald-700'}`} />
+                    ) : (
+                      <ArrowUp className={`w-3.5 h-3.5 ${isSelected ? 'text-blue-300' : 'text-blue-700'}`} />
+                    )}
+                    <span className={isSelected ? (isBottom ? 'text-emerald-300' : 'text-blue-300') : 'text-slate-500'}>
+                      {isBottom ? 'Variation 2 · Floor Chute' : 'Variation 1 · Classic'}
+                    </span>
+                  </div>
+                  <h2 className="font-display font-bold text-lg leading-snug">
+                    {meta.shortTitle}
+                  </h2>
+                  <p className={`text-xs leading-relaxed ${isSelected ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {meta.tagline}
+                  </p>
+                </div>
+
+                <span
+                  className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold tabular-nums ${
+                    isSelected
+                      ? isBottom
+                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                        : 'bg-blue-500/20 text-blue-200 border border-blue-400/40'
+                      : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {cleared}/10
+                </span>
+              </div>
+
+              <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs">
+                <span className={`font-mono tabular-nums flex items-center gap-1.5 ${isSelected ? 'text-amber-300' : 'text-slate-700'}`}>
+                  <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                  {stars}/30 stars
+                </span>
+                <span className={`font-semibold ${isSelected ? 'text-white' : 'text-blue-700'}`}>
+                  {isSelected ? 'Viewing 10 levels' : 'Switch track →'}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Variation Level Grid */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <p className="font-display font-bold text-lg text-slate-950">
+          {activeMeta.title}
+        </p>
+        <span className="font-mono text-xs text-slate-600 tabular-nums">
+          {activeMeta.ruleLabel} · {activeStars}/{activeLevels.length * 3} stars
+        </span>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        {CAMPAIGN_LEVELS.map((level) => {
+        {activeLevels.map((level) => {
           const progress = stats.levelProgress[level.id];
           const stars = progress?.stars ?? 0;
+          const isBottom = selectedVariant === 'bottom';
 
           return (
             <button
               key={level.id}
               type="button"
               onClick={() => onSelectLevel(level)}
-              className="group text-left rounded-xl bg-white border border-slate-200 hover:border-blue-500 p-4 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className={`group text-left rounded-xl bg-white border border-slate-200 p-4 transition-all flex flex-col justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+                isBottom
+                  ? 'hover:border-emerald-500 focus-visible:ring-emerald-600'
+                  : 'hover:border-blue-500 focus-visible:ring-blue-600'
+              }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-mono font-semibold text-slate-500 tabular-nums">
+                    {isBottom ? 'C' : 'L'}
                     {String(level.number).padStart(2, '0')}
                   </span>
-                  <span className="text-slate-500">
+                  <span
+                    className={`text-[11px] font-medium ${
+                      isBottom ? 'text-emerald-700' : 'text-slate-500'
+                    }`}
+                  >
                     {level.tag ?? level.difficulty}
                   </span>
                 </div>
 
-                <h2 className="mt-2 font-display font-semibold text-base text-slate-950 group-hover:text-blue-700 transition-colors leading-snug">
+                <h3
+                  className={`mt-2 font-display font-semibold text-base text-slate-950 transition-colors leading-snug ${
+                    isBottom ? 'group-hover:text-emerald-700' : 'group-hover:text-blue-700'
+                  }`}
+                >
                   {level.title}
-                </h2>
+                </h3>
 
                 <p className="mt-1.5 text-xs text-slate-600 line-clamp-2 leading-relaxed">
                   {level.subtitle}
@@ -95,7 +209,11 @@ export const LevelSelectView: React.FC<LevelSelectViewProps> = ({
                       />
                     ))}
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-700 group-hover:translate-x-0.5 transition-all" />
+                  <ArrowRight
+                    className={`w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-all ${
+                      isBottom ? 'group-hover:text-emerald-700' : 'group-hover:text-blue-700'
+                    }`}
+                  />
                 </div>
               </div>
             </button>

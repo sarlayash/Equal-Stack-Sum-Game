@@ -63,7 +63,11 @@ import {
   getValidGreedyStacks,
   solveGreedy,
 } from './game/engine';
-import { CAMPAIGN_LEVELS } from './game/levels';
+import {
+  CAMPAIGN_LEVELS,
+  CAMPAIGN_TRACKS,
+  getCampaignLevels,
+} from './game/levels';
 import {
   clearLearnerProfile,
   loadAssessmentHistory,
@@ -84,6 +88,7 @@ import {
   type FloatingFeedback,
   type GameMode,
   type GameScreen,
+  type GameVariant,
   type MoveRecord,
   type RoundStatus,
   type SavedStats,
@@ -103,6 +108,7 @@ export default function App() {
 
   const [screen, setScreen] = useState<GameScreen>('TITLE');
   const [mode, setMode] = useState<GameMode>('campaign');
+  const [selectedVariant, setSelectedVariant] = useState<GameVariant>('top');
   const [roundStatus, setRoundStatus] = useState<RoundStatus>('ACTIVE');
 
   const [currentLevel, setCurrentLevel] = useState<StackLevel>(CAMPAIGN_LEVELS[0]);
@@ -283,17 +289,29 @@ export default function App() {
 
   const startCampaignLevel = useCallback(
     (level: StackLevel) => {
+      if (level.variant) {
+        setSelectedVariant(level.variant);
+      }
       setScreen('PLAYING');
       resetRoundState(level, 'campaign');
     },
     [resetRoundState]
   );
 
+  const startVariantCampaign = useCallback(
+    (variant: GameVariant) => {
+      const levels = getCampaignLevels(variant);
+      setSelectedVariant(variant);
+      const nextUnfinished =
+        levels.find((lvl) => !stats.levelProgress[lvl.id]?.completed) ?? levels[0];
+      startCampaignLevel(nextUnfinished);
+    },
+    [stats.levelProgress, startCampaignLevel]
+  );
+
   const startContinueCampaign = useCallback(() => {
-    const nextUnfinished =
-      CAMPAIGN_LEVELS.find((lvl) => !stats.levelProgress[lvl.id]?.completed) ?? CAMPAIGN_LEVELS[0];
-    startCampaignLevel(nextUnfinished);
-  }, [stats.levelProgress, startCampaignLevel]);
+    startVariantCampaign(selectedVariant);
+  }, [selectedVariant, startVariantCampaign]);
 
   const startArcade = useCallback(() => {
     const first = generateArcadePuzzle(1);
@@ -662,10 +680,13 @@ export default function App() {
       setArcadeWave(nextWave);
       resetRoundState(generateArcadePuzzle(nextWave), 'arcade');
     } else {
-      const idx = CAMPAIGN_LEVELS.findIndex((l) => l.id === currentLevel.id);
-      if (idx >= 0 && idx < CAMPAIGN_LEVELS.length - 1) {
-        startCampaignLevel(CAMPAIGN_LEVELS[idx + 1]);
+      const activeVariant: GameVariant = currentLevel.variant ?? selectedVariant;
+      const trackLevels = getCampaignLevels(activeVariant);
+      const idx = trackLevels.findIndex((l) => l.id === currentLevel.id);
+      if (idx >= 0 && idx < trackLevels.length - 1) {
+        startCampaignLevel(trackLevels[idx + 1]);
       } else {
+        setSelectedVariant(activeVariant);
         setScreen('LEVELS');
       }
     }
@@ -903,15 +924,18 @@ export default function App() {
     setMistakes(0);
     setMoveHistory([]);
     setPointers([0, 0, 0]);
+    setSelectedVariant('top');
     setCurrentLevel(CAMPAIGN_LEVELS[0]);
     setRoundStatus('ACTIVE');
     setScreen('TITLE');
     showNotice('Profile reset complete. All progress and credentials have been cleared.');
   }, [profile?.uid, showNotice]);
 
-  const currentCampaignIdx = CAMPAIGN_LEVELS.findIndex((l) => l.id === currentLevel.id);
+  const activeTrackVariant: GameVariant = currentLevel.variant ?? 'top';
+  const activeTrackLevels = getCampaignLevels(activeTrackVariant);
+  const currentCampaignIdx = activeTrackLevels.findIndex((l) => l.id === currentLevel.id);
   const hasNextLevel =
-    mode === 'arcade' || (currentCampaignIdx >= 0 && currentCampaignIdx < CAMPAIGN_LEVELS.length - 1);
+    mode === 'arcade' || (currentCampaignIdx >= 0 && currentCampaignIdx < activeTrackLevels.length - 1);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F3F4F6] text-[#14181F]">
@@ -1219,6 +1243,7 @@ export default function App() {
             authBusy={authBusy}
             authError={authError}
             onStartCampaign={startContinueCampaign}
+            onStartVariant={startVariantCampaign}
             onStartArcade={startArcade}
             onOpenLab={() => openLabWithLevel(CAMPAIGN_LEVELS[0])}
             onOpenIde={() => setScreen('IDE')}
@@ -1237,6 +1262,8 @@ export default function App() {
         {screen === 'LEVELS' && (
           <LevelSelectView
             stats={stats}
+            selectedVariant={selectedVariant}
+            onSelectVariant={setSelectedVariant}
             onSelectLevel={startCampaignLevel}
             onOpenCustom={() => setCustomOpen(true)}
           />
@@ -1292,9 +1319,21 @@ export default function App() {
                       : mode === 'lab'
                       ? 'Algorithm Lab'
                       : currentLevel.number > 0
-                      ? `Level ${currentLevel.number}`
+                      ? `${currentLevel.variant === 'bottom' ? 'Chute' : 'Level'} ${currentLevel.number}`
                       : 'Custom Bay'}
                   </span>
+                  {mode === 'campaign' && currentLevel.number > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={`font-semibold ${
+                          currentLevel.variant === 'bottom' ? 'text-emerald-700' : 'text-blue-700'
+                        }`}
+                      >
+                        {CAMPAIGN_TRACKS[activeTrackVariant].ruleLabel}
+                      </span>
+                    </>
+                  )}
                   {currentLevel.tag && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -1432,6 +1471,7 @@ export default function App() {
                   onPopStack={handlePopStack}
                   onHoverStack={setCraneColumn}
                   compact={mode === 'lab'}
+                  variant={mode === 'campaign' || mode === 'lab' ? currentLevel.variant ?? 'top' : 'top'}
                 />
 
                 {/* Coaching / Live Step Narrative Line */}

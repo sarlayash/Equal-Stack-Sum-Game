@@ -1,5 +1,5 @@
 import { solveGreedy } from './engine';
-import type { StackLevel } from './types';
+import type { GameVariant, StackLevel } from './types';
 
 function makeLevel(
   id: string,
@@ -9,7 +9,8 @@ function makeLevel(
   difficulty: StackLevel['difficulty'],
   stacks: [number[], number[], number[]],
   tip: string,
-  tag?: StackLevel['tag']
+  tag?: StackLevel['tag'],
+  variant: GameVariant = 'top'
 ): StackLevel {
   const analysis = solveGreedy(stacks);
   return {
@@ -19,6 +20,7 @@ function makeLevel(
     subtitle,
     difficulty,
     tag,
+    variant,
     stacks,
     optimalSum: analysis.optimalSum,
     optimalMoves: analysis.optimalMoves,
@@ -160,6 +162,200 @@ export const CAMPAIGN_LEVELS: StackLevel[] = [
     ],
     'This is pure greedy precision: O(n1 + n2 + n3) steps, zero backtracking.'
   ),
+];
+
+/**
+ * Variation 2 — Floor Chute (Bottom-Drain / FIFO Queue Track)
+ * Element [0] sits directly on the floor scale and drains first while upper crates drop down.
+ */
+export const CHUTE_CAMPAIGN_LEVELS: StackLevel[] = [
+  makeLevel(
+    'chute-01',
+    1,
+    'Chute One — First Release',
+    'Reverse your muscle memory: drain the bottom crate directly from the scale.',
+    'Warmup',
+    [
+      [4, 2, 3, 4],
+      [3, 5, 2, 5],
+      [6, 1, 2, 4],
+    ],
+    'Stack 2 starts heaviest at 15. Drain bottom crate 3 first to drop it down to 12.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-02',
+    2,
+    'Empty Dock',
+    'A bottom-drain edge case where one chute hits empty before sums match.',
+    'Warmup',
+    [
+      [4, 9, 2],
+      [7, 5, 3],
+      [2, 1, 6],
+    ],
+    'Stack 1 and Stack 2 tie at 15. Keep draining the heaviest chute until zero is confirmed.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-03',
+    3,
+    'Dual Chute Tie',
+    'Two chutes launch at the exact same max sum — either bottom gate is valid.',
+    'Standard',
+    [
+      [6, 3, 4, 4],
+      [5, 4, 2, 6],
+      [2, 3, 2, 6],
+    ],
+    'Stack 1 and Stack 2 both start at 17. Either bottom gate is a safe greedy move.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-04',
+    4,
+    'Sunken Boulder',
+    'Massive crates wait right on the floor gate beneath lighter towers above.',
+    'Standard',
+    [
+      [18, 3, 2, 4],
+      [2, 2, 2, 2, 3, 2, 4],
+      [11, 1, 2, 4, 2],
+    ],
+    'One pull of 18 swings Stack 1 from 27 down to 9 instantly. Always check the scale.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-05',
+    5,
+    'Fibonacci Gates',
+    'Three queues loaded with Fibonacci weights draining steadily from the bottom.',
+    'Tricky',
+    [
+      [8, 5, 3, 2, 1, 1],
+      [13, 2, 3, 5, 2, 1],
+      [5, 8, 2, 3, 1, 1],
+    ],
+    'Stack 2 leads at 26. Drain the heaviest bottom crate each time to lock onto the shared suffix.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-06',
+    6,
+    'Prime Paradox',
+    'Odd prime blocks look impossible to align — until the chutes lock cleanly.',
+    'Tricky',
+    [
+      [7, 5, 3, 11],
+      [13, 2, 3, 11],
+      [5, 7, 2, 11],
+    ],
+    'Stack 2 starts highest at 29. Follow sum1, sum2, sum3 strictly to hit the prime lock.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-07',
+    7,
+    'Mirror Drift',
+    'Closely matched queues where the lead bounces across all three chutes.',
+    'Tricky',
+    [
+      [4, 6, 3, 5, 2, 7],
+      [7, 4, 5, 3, 2, 7],
+      [6, 3, 2, 5, 2, 7],
+    ],
+    'Stack 2 leads at 28, Stack 1 at 27, Stack 3 at 25. Check the scale after every release.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-08',
+    8,
+    'False Floor',
+    'A tempting near-match masks an unavoidable drop to zero.',
+    'Expert',
+    [
+      [6, 5, 11, 4],
+      [8, 7, 9, 3],
+      [3, 10, 2],
+    ],
+    'Track every remaining sum. When one chute empties early, 0 is the exact answer.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-09',
+    9,
+    'Foundry Surge',
+    'High-tonnage industrial blocks flowing through bottom release valves.',
+    'Expert',
+    [
+      [19, 14, 11, 8, 12, 16],
+      [23, 12, 9, 14, 12, 16],
+      [17, 13, 15, 7, 10, 16],
+    ],
+    'Every gate release swings a heavy total quickly. Trust the readout and never jump ahead.',
+    'Chute',
+    'bottom'
+  ),
+  makeLevel(
+    'chute-10',
+    10,
+    'Grand Chute Finale',
+    'Ten-level Bottom-Drain mastery finale with three heavy FIFO towers.',
+    'Master',
+    [
+      [32, 24, 18, 15, 22, 19, 25],
+      [40, 16, 20, 14, 28, 19, 25],
+      [28, 22, 19, 17, 20, 19, 25],
+    ],
+    'Linear-time precision from the floor gate up: O(n1 + n2 + n3) steps, zero mistakes.',
+    'Chute',
+    'bottom'
+  ),
+];
+
+export interface CampaignTrackMeta {
+  variant: GameVariant;
+  shortTitle: string;
+  title: string;
+  tagline: string;
+  ruleLabel: string;
+  levels: StackLevel[];
+}
+
+export const CAMPAIGN_TRACKS: Record<GameVariant, CampaignTrackMeta> = {
+  top: {
+    variant: 'top',
+    shortTitle: 'Classic · Top Pop',
+    title: 'Variation 1: Overhead Crane (Top Pop)',
+    tagline: 'Remove crates only from the top of each stack to reach the highest equal sum.',
+    ruleLabel: 'Pop from top',
+    levels: CAMPAIGN_LEVELS,
+  },
+  bottom: {
+    variant: 'bottom',
+    shortTitle: 'Chute · Bottom Drain',
+    title: 'Variation 2: Floor Chute (Bottom Drain)',
+    tagline: 'Release crates from the bottom floor gate while upper crates drop down in queue order.',
+    ruleLabel: 'Drain from bottom',
+    levels: CHUTE_CAMPAIGN_LEVELS,
+  },
+};
+
+export function getCampaignLevels(variant: GameVariant): StackLevel[] {
+  return CAMPAIGN_TRACKS[variant].levels;
+}
+
+export const ALL_CAMPAIGN_LEVELS: StackLevel[] = [
+  ...CAMPAIGN_LEVELS,
+  ...CHUTE_CAMPAIGN_LEVELS,
 ];
 
 /**

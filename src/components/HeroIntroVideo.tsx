@@ -287,7 +287,7 @@ export const HeroIntroVideo: React.FC<HeroIntroVideoProps> = ({
             onClick={onOpenLevels}
             className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-100 font-semibold hover:bg-slate-700 transition-colors cursor-pointer whitespace-nowrap"
           >
-            10 Levels
+            2×10 Levels
           </button>
         </div>
       </div>

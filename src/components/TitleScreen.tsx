@@ -1,9 +1,9 @@
 import React from 'react';
-import { ArrowRight, Award, BookOpen, ClipboardCheck, Code2, Eye, FileText, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Award, BookOpen, ClipboardCheck, Code2, Eye, FileText, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
 import { FOUNDER_NAME, FOUNDER_NOTE_LANDING, FOUNDER_TITLE } from '../game/assessmentData';
-import { CAMPAIGN_LEVELS } from '../game/levels';
+import { ALL_CAMPAIGN_LEVELS, CAMPAIGN_TRACKS } from '../game/levels';
 import type { LearnerProfile } from '../game/storage';
-import type { SavedStats } from '../game/types';
+import type { GameVariant, SavedStats } from '../game/types';
 import { BrandLogo } from './BrandLogo';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { HeroIntroVideo } from './HeroIntroVideo';
@@ -18,6 +18,7 @@ interface TitleScreenProps {
   authBusy?: boolean;
   authError?: string | null;
   onStartCampaign: () => void;
+  onStartVariant: (variant: GameVariant) => void;
   onStartArcade: () => void;
   onOpenLab: () => void;
   onOpenIde: () => void;
@@ -40,6 +41,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   authBusy = false,
   authError = null,
   onStartCampaign,
+  onStartVariant,
   onStartArcade,
   onOpenLab,
   onOpenIde,
@@ -53,9 +55,28 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onOpenTeaser,
   onPlaySample,
 }) => {
-  const totalStars = Object.values(stats.levelProgress).reduce((acc, p) => acc + p.stars, 0);
-  const maxStars = CAMPAIGN_LEVELS.length * 3;
-  const completedCount = Object.values(stats.levelProgress).filter((p) => p.completed).length;
+  const totalStars = ALL_CAMPAIGN_LEVELS.reduce(
+    (acc, lvl) => acc + (stats.levelProgress[lvl.id]?.stars ?? 0),
+    0
+  );
+  const maxStars = ALL_CAMPAIGN_LEVELS.length * 3;
+  const completedCount = ALL_CAMPAIGN_LEVELS.filter(
+    (lvl) => stats.levelProgress[lvl.id]?.completed
+  ).length;
+  const classicStars = CAMPAIGN_TRACKS.top.levels.reduce(
+    (acc, lvl) => acc + (stats.levelProgress[lvl.id]?.stars ?? 0),
+    0
+  );
+  const classicCleared = CAMPAIGN_TRACKS.top.levels.filter(
+    (lvl) => stats.levelProgress[lvl.id]?.completed
+  ).length;
+  const chuteStars = CAMPAIGN_TRACKS.bottom.levels.reduce(
+    (acc, lvl) => acc + (stats.levelProgress[lvl.id]?.stars ?? 0),
+    0
+  );
+  const chuteCleared = CAMPAIGN_TRACKS.bottom.levels.filter(
+    (lvl) => stats.levelProgress[lvl.id]?.completed
+  ).length;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
@@ -251,7 +272,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
           </p>
           <p className="text-xs text-slate-500 mt-1 tabular-nums">
-            {completedCount} of {CAMPAIGN_LEVELS.length} levels cleared
+            {completedCount} of {ALL_CAMPAIGN_LEVELS.length} levels cleared
           </p>
         </div>
 
@@ -284,6 +305,76 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <RotateCw className="w-3 h-3" />
             <span>Each box popped at most once</span>
           </p>
+        </div>
+      </section>
+
+      {/* Choose Between 2 Game Variations (10 Levels Each) */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold tracking-tight text-slate-950">
+            Choose Your Game Variation (2 × 10 Levels)
+          </h2>
+          <span className="text-xs text-slate-500">
+            Same greedy invariant — two distinct ways to play
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <button
+            type="button"
+            onClick={() => onStartVariant('top')}
+            className="group text-left rounded-2xl bg-white border border-slate-200 hover:border-blue-500 p-5 sm:p-6 transition-all flex flex-col justify-between gap-4 cursor-pointer shadow-xs"
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-blue-700 uppercase tracking-wide">
+                  <ArrowUp className="w-3.5 h-3.5" />
+                  Variation 1 · Classic
+                </span>
+                <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums">
+                  {classicCleared}/10 cleared · {classicStars}/30 ★
+                </span>
+              </div>
+              <h3 className="font-display font-bold text-lg text-slate-950 group-hover:text-blue-700 transition-colors">
+                Overhead Crane — Top Pop
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Remove crates strictly from the top of each stack. Includes Sample 0, Sample 1, Twin Peaks, and Master Equilibrium.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700">
+              <span>Play Variation 1 (10 Levels)</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onStartVariant('bottom')}
+            className="group text-left rounded-2xl bg-slate-950 text-white border border-slate-800 hover:border-emerald-400 p-5 sm:p-6 transition-all flex flex-col justify-between gap-4 cursor-pointer shadow-sm"
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-emerald-300 uppercase tracking-wide">
+                  <ArrowDown className="w-3.5 h-3.5" />
+                  Variation 2 · Floor Chute
+                </span>
+                <span className="font-mono text-xs font-semibold text-slate-300 tabular-nums">
+                  {chuteCleared}/10 cleared · {chuteStars}/30 ★
+                </span>
+              </div>
+              <h3 className="font-display font-bold text-lg text-white group-hover:text-emerald-300 transition-colors">
+                Floor Chute — Bottom Drain
+              </h3>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Release crates from the bottom floor gate while upper crates drop down in queue order. Ten fresh levels from Warmup to Grand Chute Finale.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
+              <span>Play Variation 2 (10 Levels)</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </button>
         </div>
       </section>
 

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUp, Check, Layers, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Layers, Sparkles } from 'lucide-react';
 import { formatNum, getValidGreedyStacks } from '../game/engine';
 import {
   STACK_META,
   type EjectingCrate,
   type FloatingFeedback,
+  type GameVariant,
   type StackIndex,
 } from '../game/types';
 
@@ -26,6 +27,7 @@ interface StackStageProps {
   onPopStack: (index: StackIndex) => void;
   onHoverStack?: (index: StackIndex) => void;
   compact?: boolean;
+  variant?: GameVariant;
 }
 
 const MAX_VISIBLE_CRATES = 9;
@@ -63,8 +65,10 @@ export const StackStage: React.FC<StackStageProps> = ({
   onPopStack,
   onHoverStack,
   compact = false,
+  variant = 'top',
 }) => {
   const [hoveredCol, setHoveredCol] = useState<StackIndex | null>(null);
+  const isBottomDrain = variant === 'bottom';
 
   const stageHeight = compact ? STAGE_HEIGHT_COMPACT : STAGE_HEIGHT_DESKTOP;
   const maxSum = Math.max(sums[0], sums[1], sums[2], 1);
@@ -150,38 +154,70 @@ export const StackStage: React.FC<StackStageProps> = ({
 
   return (
     <div className="relative rounded-2xl border border-slate-200/90 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden select-none">
-      {/* Overhead Gantry Rail */}
-      <div className="relative h-14 bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200/80 border-b border-slate-300/80">
+      {/* Top Dispatch Header (Overhead Gantry for Classic vs. Floor Chute indicator for Bottom-Drain) */}
+      <div
+        className={`relative h-14 border-b ${
+          isBottomDrain
+            ? 'bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 border-slate-700'
+            : 'bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200/80 border-slate-300/80'
+        }`}
+      >
         {/* Brushed steel track groove */}
-        <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-2 rounded-full bg-slate-700/90 shadow-inner" />
-        <div className="absolute inset-x-6 top-[calc(50%-4px)] h-px bg-white/60" />
+        <div
+          className={`absolute inset-x-6 top-1/2 -translate-y-1/2 h-2 rounded-full shadow-inner ${
+            isBottomDrain ? 'bg-emerald-950/90 border border-emerald-500/30' : 'bg-slate-700/90'
+          }`}
+        />
+        {!isBottomDrain && (
+          <div className="absolute inset-x-6 top-[calc(50%-4px)] h-px bg-white/60" />
+        )}
 
         {/* Column rail stop marks */}
         {[16.666, 50, 83.333].map((pct, idx) => (
           <div
             key={idx}
             style={{ left: `${pct}%` }}
-            className="absolute top-1.5 -translate-x-1/2 text-[10px] font-mono font-semibold tracking-wider text-slate-500"
+            className={`absolute top-1.5 -translate-x-1/2 text-[10px] font-mono font-semibold tracking-wider whitespace-nowrap ${
+              isBottomDrain ? 'text-emerald-300/80' : 'text-slate-500'
+            }`}
           >
-            BAY {STACK_META[idx].letter}
+            {isBottomDrain ? `CHUTE ${STACK_META[idx].letter}` : `BAY ${STACK_META[idx].letter}`}
           </div>
         ))}
 
-        {/* Moving Gantry Trolley */}
+        {/* Moving Gantry Trolley / Floor Chute Selector */}
         <div
           style={{ left: `${trolleyLeftPct}%` }}
           className="absolute top-2 -translate-x-1/2 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none z-20"
         >
           <div className="flex flex-col items-center">
-            <div className="w-16 h-6 rounded-md bg-slate-800 border border-slate-600 shadow-md flex items-center justify-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <div
+              className={`w-16 h-6 rounded-md border shadow-md flex items-center justify-center gap-1.5 ${
+                isBottomDrain
+                  ? 'bg-emerald-900 border-emerald-400/70'
+                  : 'bg-slate-800 border-slate-600'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isBottomDrain ? 'bg-emerald-300' : 'bg-amber-400'
+                }`}
+              />
               <span className="text-[10px] font-mono font-semibold text-slate-100">
                 {STACK_META[targetTrolleyCol].letter}
               </span>
             </div>
-            {/* Cable + Hook */}
-            <div className="w-0.5 h-3.5 bg-slate-600" />
-            <div className="w-5 h-2 rounded-b-sm bg-slate-700 border-x border-b border-slate-500" />
+            {isBottomDrain ? (
+              <div className="mt-0.5 text-[9px] font-mono font-semibold text-emerald-300 flex items-center gap-0.5 whitespace-nowrap">
+                <ArrowDown className="w-2.5 h-2.5" />
+                <span>DRAIN</span>
+              </div>
+            ) : (
+              <>
+                <div className="w-0.5 h-3.5 bg-slate-600" />
+                <div className="w-5 h-2 rounded-b-sm bg-slate-700 border-x border-b border-slate-500" />
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -285,7 +321,7 @@ export const StackStage: React.FC<StackStageProps> = ({
                   type="button"
                   disabled={!canPop}
                   onClick={() => canPop && onPopStack(meta.index)}
-                  aria-label={`Remove top box from ${meta.name}${remaining > 0 ? `, weight ${arr[ptr]}` : ', empty'}`}
+                  aria-label={`${isBottomDrain ? 'Drain bottom box from' : 'Remove top box from'} ${meta.name}${remaining > 0 ? `, weight ${arr[ptr]}` : ', empty'}`}
                   style={{ height: `${stageHeight}px` }}
                   className={`group relative w-full flex flex-col justify-end items-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600 ${
                     canPop ? 'cursor-pointer hover:bg-slate-900/[0.025]' : 'cursor-default'
@@ -349,18 +385,35 @@ export const StackStage: React.FC<StackStageProps> = ({
                       </div>
                     ) : (
                       <>
-                        {visibleItems.map((item, localIdx) => {
-                          const isTop = localIdx === 0;
+                        {/* Overflow block sits ABOVE in Bottom-Drain mode */}
+                        {isBottomDrain && hiddenCount > 0 && (
+                          <div
+                            style={{ height: `${baseBlockHeight}px` }}
+                            className="w-[82%] max-w-[152px] rounded-md bg-slate-800 text-slate-100 border border-slate-700 flex flex-col items-center justify-center px-1.5 shadow-inner"
+                          >
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-300">
+                              <Layers className="w-3 h-3" />+{formatNum(hiddenCount)} above
+                            </span>
+                            <span className="text-[11px] font-mono font-semibold tabular-nums text-white">
+                              sub-sum {formatNum(hiddenSum)}
+                            </span>
+                          </div>
+                        )}
+
+                        {(isBottomDrain ? [...visibleItems].reverse() : visibleItems).map((item) => {
+                          const isActiveGate = item.idx === ptr;
                           return (
                             <div
                               key={`${meta.index}-${item.idx}`}
                               style={{ height: `${item.height}px` }}
                               className={`relative ${meta.crateClass} w-[78%] max-w-[144px] rounded-md flex items-center justify-center text-white transition-transform duration-150 ${
-                                isTop && canPop
-                                  ? 'group-hover:-translate-y-1.5 ring-2 ring-white/70'
+                                isActiveGate && canPop
+                                  ? isBottomDrain
+                                    ? 'group-hover:translate-y-1 ring-2 ring-emerald-300 shadow-md'
+                                    : 'group-hover:-translate-y-1.5 ring-2 ring-white/70'
                                   : ''
-                              } ${isTop && isHinted ? 'ring-2 ring-amber-300 shadow-lg' : ''} ${
-                                isTop ? 'anim-crate-drop' : ''
+                              } ${isActiveGate && isHinted ? 'ring-2 ring-amber-300 shadow-lg' : ''} ${
+                                isActiveGate ? 'anim-crate-drop' : ''
                               }`}
                             >
                               {/* Corner rivets for industrial tactility */}
@@ -368,6 +421,13 @@ export const StackStage: React.FC<StackStageProps> = ({
                               <span className="absolute right-1.5 top-1.5 w-1 h-1 rounded-full bg-white/40" />
                               <span className="absolute left-1.5 bottom-1.5 w-1 h-1 rounded-full bg-black/25" />
                               <span className="absolute right-1.5 bottom-1.5 w-1 h-1 rounded-full bg-black/25" />
+
+                              {/* Bottom gate label chip when active in chute mode */}
+                              {isBottomDrain && isActiveGate && (
+                                <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[9px] font-mono font-bold text-white/85 uppercase hidden sm:inline">
+                                  GATE
+                                </span>
+                              )}
 
                               {/* Crate Weight Value */}
                               <span
@@ -384,18 +444,22 @@ export const StackStage: React.FC<StackStageProps> = ({
                                 {formatNum(item.val)}
                               </span>
 
-                              {/* Small tactile top arrow cue on hover */}
-                              {isTop && canPop && (
+                              {/* Small tactile direction arrow cue on hover */}
+                              {isActiveGate && canPop && (
                                 <span className="hidden sm:flex items-center justify-center absolute -right-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-600">
-                                  <ArrowUp className="w-4 h-4" />
+                                  {isBottomDrain ? (
+                                    <ArrowDown className="w-4 h-4 text-emerald-700" />
+                                  ) : (
+                                    <ArrowUp className="w-4 h-4" />
+                                  )}
                                 </span>
                               )}
                             </div>
                           );
                         })}
 
-                        {/* Overflow base block for large custom test stacks (n > 9) */}
-                        {hiddenCount > 0 && (
+                        {/* Overflow base block sits BELOW in Classic Top-Pop mode */}
+                        {!isBottomDrain && hiddenCount > 0 && (
                           <div
                             style={{ height: `${baseBlockHeight}px` }}
                             className="w-[82%] max-w-[152px] rounded-md bg-slate-800 text-slate-100 border border-slate-700 flex flex-col items-center justify-center px-1.5 shadow-inner"
@@ -458,7 +522,7 @@ export const StackStage: React.FC<StackStageProps> = ({
                     }`}
                   >
                     <span>
-                      Pop {remaining > 0 ? formatNum(arr[ptr]) : '—'}
+                      {isBottomDrain ? 'Drain' : 'Pop'} {remaining > 0 ? formatNum(arr[ptr]) : '—'}
                     </span>
                     <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono font-medium">
                       {meta.keyHint}

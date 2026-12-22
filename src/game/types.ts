@@ -4,6 +4,8 @@ export type GameScreen = 'TITLE' | 'LEVELS' | 'PLAYING' | 'ASSESSMENT' | 'MOCKS'
 
 export type RoundStatus = 'ACTIVE' | 'ROUND_SUMMARY' | 'GAME_OVER';
 
+export type GameVariant = 'top' | 'bottom';
+
 export type StackIndex = 0 | 1 | 2;
 
 export interface StackLevel {
@@ -12,7 +14,8 @@ export interface StackLevel {
   title: string;
   subtitle: string;
   difficulty: 'Warmup' | 'Standard' | 'Tricky' | 'Expert' | 'Master';
-  tag?: 'Sample 0' | 'Sample 1' | 'Custom';
+  tag?: 'Sample 0' | 'Sample 1' | 'Custom' | 'Chute';
+  variant?: GameVariant;
   stacks: [number[], number[], number[]];
   optimalSum: number;
   optimalMoves: number;
