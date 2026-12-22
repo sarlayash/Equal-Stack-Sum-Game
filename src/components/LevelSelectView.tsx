@@ -1,17 +1,19 @@
 import React from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Star } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Gift, Snowflake, Star } from 'lucide-react';
 import { formatNum } from '../game/engine';
 import {
   ALL_CAMPAIGN_LEVELS,
   CAMPAIGN_TRACKS,
+  CHRISTMAS_LEVEL,
   getCampaignLevels,
+  type StandardCampaignVariant,
 } from '../game/levels';
-import type { GameVariant, SavedStats, StackLevel } from '../game/types';
+import type { SavedStats, StackLevel } from '../game/types';
 
 interface LevelSelectViewProps {
   stats: SavedStats;
-  selectedVariant: GameVariant;
-  onSelectVariant: (variant: GameVariant) => void;
+  selectedVariant: StandardCampaignVariant;
+  onSelectVariant: (variant: StandardCampaignVariant) => void;
   onSelectLevel: (level: StackLevel) => void;
   onOpenCustom: () => void;
 }
@@ -23,7 +25,7 @@ export const LevelSelectView: React.FC<LevelSelectViewProps> = ({
   onSelectLevel,
   onOpenCustom,
 }) => {
-  const tracks: GameVariant[] = ['top', 'bottom'];
+  const tracks: StandardCampaignVariant[] = ['top', 'bottom'];
   const activeMeta = CAMPAIGN_TRACKS[selectedVariant];
   const activeLevels = getCampaignLevels(selectedVariant);
 
@@ -130,6 +132,43 @@ export const LevelSelectView: React.FC<LevelSelectViewProps> = ({
           );
         })}
       </div>
+
+      {/* Christmas Week Special Bonus Card */}
+      <button
+        type="button"
+        onClick={() => onSelectLevel(CHRISTMAS_LEVEL)}
+        className="group w-full text-left rounded-2xl p-4 sm:p-5 border border-amber-400/60 bg-gradient-to-r from-[#2a0f18] via-[#102b28] to-[#0b1f33] text-white hover:border-amber-300 transition-all flex flex-wrap items-center justify-between gap-4 cursor-pointer"
+      >
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2 text-[11px] font-mono font-semibold text-amber-300 uppercase">
+            <Snowflake className="w-3.5 h-3.5 text-sky-200" />
+            <span>Christmas Week Special · Level 25</span>
+          </div>
+          <p className="font-display font-bold text-base sm:text-lg text-white flex items-center gap-2">
+            <Gift className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{CHRISTMAS_LEVEL.title}</span>
+          </p>
+          <p className="text-xs text-slate-300">{CHRISTMAS_LEVEL.subtitle}</p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-0.5">
+            {[1, 2, 3].map((n) => (
+              <Star
+                key={n}
+                className={`w-4 h-4 ${
+                  n <= (stats.levelProgress[CHRISTMAS_LEVEL.id]?.stars ?? 0)
+                    ? 'text-amber-400 fill-amber-400'
+                    : 'text-slate-600'
+                }`}
+              />
+            ))}
+          </div>
+          <span className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-semibold group-hover:bg-amber-300 transition-colors whitespace-nowrap">
+            Play Gift Level
+          </span>
+        </div>
+      </button>
 
       {/* Active Variation Level Grid */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

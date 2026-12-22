@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Layers, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Gift, Layers, Sparkles, Star } from 'lucide-react';
 import { formatNum, getValidGreedyStacks } from '../game/engine';
 import {
   STACK_META,
@@ -47,6 +47,36 @@ const SPARK_VECTORS = [
   { tx: -42, ty: 38, color: '#F59E0B' },
 ];
 
+const XMAS_SNOWFLAKES = [
+  { left: '6%', size: 4, dur: '6.8s', delay: '0s' },
+  { left: '15%', size: 3, dur: '8.2s', delay: '1.1s' },
+  { left: '27%', size: 5, dur: '7.4s', delay: '2.3s' },
+  { left: '38%', size: 3, dur: '9.1s', delay: '0.6s' },
+  { left: '49%', size: 4, dur: '6.5s', delay: '3.2s' },
+  { left: '61%', size: 5, dur: '8.6s', delay: '1.8s' },
+  { left: '72%', size: 3, dur: '7.1s', delay: '4.1s' },
+  { left: '84%', size: 4, dur: '8.9s', delay: '0.9s' },
+  { left: '92%', size: 3, dur: '7.6s', delay: '2.7s' },
+];
+
+const XMAS_LIGHTS = [
+  { color: '#F87171', delay: '0s' },
+  { color: '#FCD34D', delay: '0.5s' },
+  { color: '#34D399', delay: '1.0s' },
+  { color: '#60A5FA', delay: '1.5s' },
+  { color: '#F87171', delay: '0.3s' },
+  { color: '#FCD34D', delay: '0.8s' },
+  { color: '#34D399', delay: '1.3s' },
+  { color: '#FDE68A', delay: '1.8s' },
+  { color: '#F87171', delay: '0.6s' },
+  { color: '#34D399', delay: '1.1s' },
+  { color: '#FCD34D', delay: '1.6s' },
+  { color: '#60A5FA', delay: '0.4s' },
+];
+
+const XMAS_SLEIGH_NAMES = ['Crimson Sleigh', 'Gold Sleigh', 'Pine Sleigh'] as const;
+const XMAS_GIFT_CLASSES = ['gift-crimson', 'gift-gold', 'gift-pine'] as const;
+
 export const StackStage: React.FC<StackStageProps> = ({
   stacks,
   pointers,
@@ -69,6 +99,7 @@ export const StackStage: React.FC<StackStageProps> = ({
 }) => {
   const [hoveredCol, setHoveredCol] = useState<StackIndex | null>(null);
   const isBottomDrain = variant === 'bottom';
+  const isChristmas = variant === 'christmas';
 
   const stageHeight = compact ? STAGE_HEIGHT_COMPACT : STAGE_HEIGHT_DESKTOP;
   const maxSum = Math.max(sums[0], sums[1], sums[2], 1);
@@ -153,23 +184,53 @@ export const StackStage: React.FC<StackStageProps> = ({
   const trolleyLeftPct = targetTrolleyCol === 0 ? 16.666 : targetTrolleyCol === 1 ? 50 : 83.333;
 
   return (
-    <div className="relative rounded-2xl border border-slate-200/90 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] overflow-hidden select-none">
-      {/* Top Dispatch Header (Overhead Gantry for Classic vs. Floor Chute indicator for Bottom-Drain) */}
+    <div
+      className={`relative rounded-2xl border shadow-[0_8px_30px_rgba(15,23,42,0.08)] overflow-hidden select-none ${
+        isChristmas ? 'border-amber-500/50 bg-[#0b1f33]' : 'border-slate-200/90 bg-white'
+      }`}
+    >
+      {/* Top Dispatch Header (Classic Crane / Floor Chute / Santa's Sleigh Lights) */}
       <div
         className={`relative h-14 border-b ${
-          isBottomDrain
+          isChristmas
+            ? 'bg-gradient-to-b from-[#1b0b12] via-[#2a0f18] to-[#0b1f33] border-amber-500/35'
+            : isBottomDrain
             ? 'bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 border-slate-700'
             : 'bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200/80 border-slate-300/80'
         }`}
       >
-        {/* Brushed steel track groove */}
-        <div
-          className={`absolute inset-x-6 top-1/2 -translate-y-1/2 h-2 rounded-full shadow-inner ${
-            isBottomDrain ? 'bg-emerald-950/90 border border-emerald-500/30' : 'bg-slate-700/90'
-          }`}
-        />
-        {!isBottomDrain && (
-          <div className="absolute inset-x-6 top-[calc(50%-4px)] h-px bg-white/60" />
+        {isChristmas ? (
+          <>
+            {/* Twinkling Fairy Light Garland */}
+            <div className="pointer-events-none absolute inset-x-4 bottom-1.5 flex items-center justify-between">
+              {XMAS_LIGHTS.map((bulb, idx) => (
+                <span
+                  key={idx}
+                  style={
+                    {
+                      backgroundColor: bulb.color,
+                      boxShadow: `0 0 8px ${bulb.color}`,
+                      '--twinkle-delay': bulb.delay,
+                      '--twinkle-dur': '2.2s',
+                    } as React.CSSProperties
+                  }
+                  className="anim-twinkle w-2 h-2 rounded-full"
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Brushed steel track groove */}
+            <div
+              className={`absolute inset-x-6 top-1/2 -translate-y-1/2 h-2 rounded-full shadow-inner ${
+                isBottomDrain ? 'bg-emerald-950/90 border border-emerald-500/30' : 'bg-slate-700/90'
+              }`}
+            />
+            {!isBottomDrain && (
+              <div className="absolute inset-x-6 top-[calc(50%-4px)] h-px bg-white/60" />
+            )}
+          </>
         )}
 
         {/* Column rail stop marks */}
@@ -178,14 +239,22 @@ export const StackStage: React.FC<StackStageProps> = ({
             key={idx}
             style={{ left: `${pct}%` }}
             className={`absolute top-1.5 -translate-x-1/2 text-[10px] font-mono font-semibold tracking-wider whitespace-nowrap ${
-              isBottomDrain ? 'text-emerald-300/80' : 'text-slate-500'
+              isChristmas
+                ? 'text-amber-200/90'
+                : isBottomDrain
+                ? 'text-emerald-300/80'
+                : 'text-slate-500'
             }`}
           >
-            {isBottomDrain ? `CHUTE ${STACK_META[idx].letter}` : `BAY ${STACK_META[idx].letter}`}
+            {isChristmas
+              ? `SLEIGH ${STACK_META[idx].letter}`
+              : isBottomDrain
+              ? `CHUTE ${STACK_META[idx].letter}`
+              : `BAY ${STACK_META[idx].letter}`}
           </div>
         ))}
 
-        {/* Moving Gantry Trolley / Floor Chute Selector */}
+        {/* Moving Selector Trolley / Golden Christmas Star */}
         <div
           style={{ left: `${trolleyLeftPct}%` }}
           className="absolute top-2 -translate-x-1/2 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none z-20"
@@ -193,21 +262,32 @@ export const StackStage: React.FC<StackStageProps> = ({
           <div className="flex flex-col items-center">
             <div
               className={`w-16 h-6 rounded-md border shadow-md flex items-center justify-center gap-1.5 ${
-                isBottomDrain
+                isChristmas
+                  ? 'bg-red-800 border-amber-300/90'
+                  : isBottomDrain
                   ? 'bg-emerald-900 border-emerald-400/70'
                   : 'bg-slate-800 border-slate-600'
               }`}
             >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isBottomDrain ? 'bg-emerald-300' : 'bg-amber-400'
-                }`}
-              />
+              {isChristmas ? (
+                <Star className="w-3 h-3 text-amber-300 fill-amber-300" />
+              ) : (
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    isBottomDrain ? 'bg-emerald-300' : 'bg-amber-400'
+                  }`}
+                />
+              )}
               <span className="text-[10px] font-mono font-semibold text-slate-100">
                 {STACK_META[targetTrolleyCol].letter}
               </span>
             </div>
-            {isBottomDrain ? (
+            {isChristmas ? (
+              <div className="mt-0.5 text-[9px] font-mono font-semibold text-amber-200 flex items-center gap-0.5 whitespace-nowrap">
+                <Gift className="w-2.5 h-2.5 text-amber-300" />
+                <span>GIFTS</span>
+              </div>
+            ) : isBottomDrain ? (
               <div className="mt-0.5 text-[9px] font-mono font-semibold text-emerald-300 flex items-center gap-0.5 whitespace-nowrap">
                 <ArrowDown className="w-2.5 h-2.5" />
                 <span>DRAIN</span>
@@ -222,16 +302,52 @@ export const StackStage: React.FC<StackStageProps> = ({
         </div>
       </div>
 
-      {/* Main Freight Stage */}
-      <div className="relative bay-grid px-3 sm:px-6 pt-8 pb-5">
+      {/* Main Stage (Drafted Grid or Snowy Winter Night) */}
+      <div
+        className={`relative px-3 sm:px-6 pt-8 pb-5 overflow-hidden ${
+          isChristmas ? 'xmas-sky' : 'bay-grid'
+        }`}
+      >
+        {/* Gentle Snowfall Overlay (Christmas Special only) */}
+        {isChristmas && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+            {XMAS_SNOWFLAKES.map((flake, i) => (
+              <span
+                key={i}
+                style={
+                  {
+                    left: flake.left,
+                    top: '-8px',
+                    width: `${flake.size}px`,
+                    height: `${flake.size}px`,
+                    '--snow-dur': flake.dur,
+                    '--snow-delay': flake.delay,
+                  } as React.CSSProperties
+                }
+                className="anim-snow absolute rounded-full bg-white/80"
+              />
+            ))}
+          </div>
+        )}
+
         {/* Horizontal Target Equilibrium Laser Line (relative sum indicator) */}
         {showGuideLine && !isBalanced && (
           <div
             style={{ bottom: `${(isInteractive ? 136 : 86) + guideHeightPx}px` }}
             className="pointer-events-none absolute inset-x-4 sm:inset-x-6 flex items-center z-0 transition-all duration-300"
           >
-            <div className="w-full border-t border-dashed border-emerald-600/45" />
-            <span className="shrink-0 ml-2 text-[10px] font-mono font-semibold text-emerald-800 bg-emerald-50/95 px-1.5 py-0.5 rounded border border-emerald-200/80 tabular-nums">
+            <div
+              className={`w-full border-t border-dashed ${
+                isChristmas ? 'border-amber-300/50' : 'border-emerald-600/45'
+              }`}
+            />
+            <span
+              className={`shrink-0 ml-2 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border tabular-nums ${
+                isChristmas
+                  ? 'text-amber-200 bg-slate-900/90 border-amber-400/50'
+                  : 'text-emerald-800 bg-emerald-50/95 border-emerald-200/80'
+              }`}
+            >
               min {formatNum(minSum)}
             </span>
           </div>
@@ -243,10 +359,24 @@ export const StackStage: React.FC<StackStageProps> = ({
             style={{ bottom: `${isInteractive ? 148 : 98}px` }}
             className="pointer-events-none absolute inset-x-4 sm:inset-x-8 z-30 flex items-center justify-center"
           >
-            <div className="anim-beam-lock w-full h-1.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.55)]" />
-            <div className="absolute -top-8 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-700 text-white text-xs font-semibold shadow-md whitespace-nowrap">
-              <Check className="w-3.5 h-3.5" />
-              <span>Equal Sum Locked: {formatNum(sums[0])}</span>
+            <div
+              className={`anim-beam-lock w-full h-1.5 rounded-full ${
+                isChristmas
+                  ? 'bg-gradient-to-r from-red-400 via-amber-300 to-emerald-400 shadow-[0_0_22px_rgba(252,211,77,0.75)]'
+                  : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.55)]'
+              }`}
+            />
+            <div
+              className={`absolute -top-8 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold shadow-md whitespace-nowrap ${
+                isChristmas ? 'bg-red-700 text-amber-100 border border-amber-300/70' : 'bg-emerald-700 text-white'
+              }`}
+            >
+              {isChristmas ? <Gift className="w-3.5 h-3.5 text-amber-300" /> : <Check className="w-3.5 h-3.5" />}
+              <span>
+                {isChristmas
+                  ? `Merry Equilibrium: ${formatNum(sums[0])}!`
+                  : `Equal Sum Locked: ${formatNum(sums[0])}`}
+              </span>
             </div>
             {/* Spark particles */}
             {SPARK_VECTORS.map((vec, i) => (
@@ -334,7 +464,9 @@ export const StackStage: React.FC<StackStageProps> = ({
                     <div
                       key={ej.id}
                       style={{ height: `${ej.heightPx}px`, bottom: `${ej.topOffsetPx}px` }}
-                      className={`anim-eject-${meta.index} ${meta.crateClass} pointer-events-none absolute w-[78%] max-w-[144px] rounded-lg flex items-center justify-center text-white font-mono font-bold text-sm sm:text-base z-40`}
+                      className={`anim-eject-${meta.index} ${
+                        isChristmas ? XMAS_GIFT_CLASSES[meta.index] : meta.crateClass
+                      } pointer-events-none absolute w-[78%] max-w-[144px] rounded-lg flex items-center justify-center text-white font-mono font-bold text-sm sm:text-base z-40`}
                     >
                       {formatNum(ej.value)}
                     </div>
@@ -345,7 +477,11 @@ export const StackStage: React.FC<StackStageProps> = ({
                     style={{ height: `${fillPct}%` }}
                     className={`pointer-events-none absolute bottom-0 inset-x-2 sm:inset-x-4 rounded-t-lg transition-all duration-300 ${
                       isBalanced
-                        ? 'bg-emerald-500/10'
+                        ? isChristmas
+                          ? 'bg-amber-400/15'
+                          : 'bg-emerald-500/10'
+                        : isChristmas
+                        ? 'bg-white/[0.05]'
                         : meta.index === 0
                         ? 'bg-blue-600/[0.045]'
                         : meta.index === 1
@@ -357,12 +493,20 @@ export const StackStage: React.FC<StackStageProps> = ({
                   {/* Top status indicator (clean unboxed label + pointer index) */}
                   <div className="mb-1.5 h-5 flex items-center justify-center gap-1.5 text-[11px] font-mono">
                     {showPointers && (
-                      <span className="text-slate-500 font-medium tabular-nums">
+                      <span
+                        className={`font-medium tabular-nums ${
+                          isChristmas ? 'text-amber-100/80' : 'text-slate-500'
+                        }`}
+                      >
                         {meta.pointerVar}={ptr}/{arr.length}
                       </span>
                     )}
                     {isHinted && (
-                      <span className="inline-flex items-center gap-0.5 text-amber-800 font-bold">
+                      <span
+                        className={`inline-flex items-center gap-0.5 font-bold ${
+                          isChristmas ? 'text-amber-300' : 'text-amber-800'
+                        }`}
+                      >
                         <Sparkles className="w-3 h-3" />
                         MAX
                       </span>
@@ -406,21 +550,40 @@ export const StackStage: React.FC<StackStageProps> = ({
                             <div
                               key={`${meta.index}-${item.idx}`}
                               style={{ height: `${item.height}px` }}
-                              className={`relative ${meta.crateClass} w-[78%] max-w-[144px] rounded-md flex items-center justify-center text-white transition-transform duration-150 ${
+                              className={`relative ${
+                                isChristmas ? XMAS_GIFT_CLASSES[meta.index] : meta.crateClass
+                              } w-[78%] max-w-[144px] rounded-md flex items-center justify-center text-white transition-transform duration-150 ${
                                 isActiveGate && canPop
                                   ? isBottomDrain
                                     ? 'group-hover:translate-y-1 ring-2 ring-emerald-300 shadow-md'
+                                    : isChristmas
+                                    ? 'group-hover:-translate-y-1.5 ring-2 ring-amber-300/90 shadow-lg'
                                     : 'group-hover:-translate-y-1.5 ring-2 ring-white/70'
                                   : ''
                               } ${isActiveGate && isHinted ? 'ring-2 ring-amber-300 shadow-lg' : ''} ${
                                 isActiveGate ? 'anim-crate-drop' : ''
                               }`}
                             >
+                              {/* Festive ribbon bow on top gift box */}
+                              {isChristmas && isActiveGate && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center justify-center gap-0.5"
+                                >
+                                  <span className="w-2.5 h-2 rounded-full border-2 border-amber-300 bg-red-600 rotate-[-18deg]" />
+                                  <span className="w-2.5 h-2 rounded-full border-2 border-amber-300 bg-red-600 rotate-[18deg]" />
+                                </span>
+                              )}
+
                               {/* Corner rivets for industrial tactility */}
-                              <span className="absolute left-1.5 top-1.5 w-1 h-1 rounded-full bg-white/40" />
-                              <span className="absolute right-1.5 top-1.5 w-1 h-1 rounded-full bg-white/40" />
-                              <span className="absolute left-1.5 bottom-1.5 w-1 h-1 rounded-full bg-black/25" />
-                              <span className="absolute right-1.5 bottom-1.5 w-1 h-1 rounded-full bg-black/25" />
+                              {!isChristmas && (
+                                <>
+                                  <span className="absolute left-1.5 top-1.5 w-1 h-1 rounded-full bg-white/40" />
+                                  <span className="absolute right-1.5 top-1.5 w-1 h-1 rounded-full bg-white/40" />
+                                  <span className="absolute left-1.5 bottom-1.5 w-1 h-1 rounded-full bg-black/25" />
+                                  <span className="absolute right-1.5 bottom-1.5 w-1 h-1 rounded-full bg-black/25" />
+                                </>
+                              )}
 
                               {/* Bottom gate label chip when active in chute mode */}
                               {isBottomDrain && isActiveGate && (
@@ -429,16 +592,20 @@ export const StackStage: React.FC<StackStageProps> = ({
                                 </span>
                               )}
 
-                              {/* Crate Weight Value */}
+                              {/* Crate / Gift Weight Tag */}
                               <span
-                                className={`font-mono font-bold tabular-nums drop-shadow-sm ${
-                                  item.val >= 10000
-                                    ? 'text-xs'
-                                    : item.val >= 1000
-                                    ? 'text-xs sm:text-sm'
-                                    : item.height >= 42
-                                    ? 'text-base sm:text-lg'
-                                    : 'text-sm sm:text-base'
+                                className={`font-mono font-bold tabular-nums ${
+                                  isChristmas
+                                    ? 'px-2 py-0.5 rounded bg-slate-950/75 text-amber-100 border border-amber-300/60 shadow-sm text-xs sm:text-sm'
+                                    : `drop-shadow-sm ${
+                                        item.val >= 10000
+                                          ? 'text-xs'
+                                          : item.val >= 1000
+                                          ? 'text-xs sm:text-sm'
+                                          : item.height >= 42
+                                          ? 'text-base sm:text-lg'
+                                          : 'text-sm sm:text-base'
+                                      }`
                                 }`}
                               >
                                 {formatNum(item.val)}
@@ -449,6 +616,8 @@ export const StackStage: React.FC<StackStageProps> = ({
                                 <span className="hidden sm:flex items-center justify-center absolute -right-6 opacity-0 group-hover:opacity-100 transition-opacity text-slate-600">
                                   {isBottomDrain ? (
                                     <ArrowDown className="w-4 h-4 text-emerald-700" />
+                                  ) : isChristmas ? (
+                                    <Gift className="w-4 h-4 text-amber-300" />
                                   ) : (
                                     <ArrowUp className="w-4 h-4" />
                                   )}
@@ -477,21 +646,35 @@ export const StackStage: React.FC<StackStageProps> = ({
                   </div>
                 </button>
 
-                {/* Digital Graphite Floor Scale */}
+                {/* Digital Graphite / Festive Velvet Floor Scale */}
                 <div
                   className={`w-full rounded-xl px-2.5 sm:px-3.5 py-2.5 border transition-colors shadow-sm ${
                     isBalanced
-                      ? 'bg-emerald-950 border-emerald-500 text-emerald-50'
+                      ? isChristmas
+                        ? 'bg-red-950 border-amber-400 text-amber-50'
+                        : 'bg-emerald-950 border-emerald-500 text-emerald-50'
                       : isHinted
                       ? 'bg-slate-900 border-amber-400 text-white'
+                      : isChristmas
+                      ? 'bg-[#172822] border-amber-500/45 text-white'
                       : 'bg-[#1B2129] border-slate-700/90 text-white'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-slate-400">
+                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-slate-300/80">
                     <span className="truncate">
-                      {meta.name} · {meta.letter}
+                      {isChristmas ? XMAS_SLEIGH_NAMES[meta.index] : `${meta.name} · ${meta.letter}`}
                     </span>
-                    <span className={`shrink-0 ${isBalanced ? 'text-emerald-300' : 'text-slate-300'}`}>
+                    <span
+                      className={`shrink-0 ${
+                        isBalanced
+                          ? isChristmas
+                            ? 'text-amber-300'
+                            : 'text-emerald-300'
+                          : isChristmas && isMax
+                          ? 'text-amber-300'
+                          : 'text-slate-300'
+                      }`}
+                    >
                       {isBalanced ? 'EQUAL' : isMax ? 'HIGH' : `+${formatNum(sumDelta)}`}
                     </span>
                   </div>
@@ -500,12 +683,12 @@ export const StackStage: React.FC<StackStageProps> = ({
                       {formatNum(sum)}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400 tabular-nums shrink-0">
-                      {remaining} left
+                      {remaining} {isChristmas ? 'gifts' : 'left'}
                     </span>
                   </div>
                 </div>
 
-                {/* Tactile Pop Action Button */}
+                {/* Tactile Pop / Drain / Unwrap Action Button */}
                 {isInteractive && (
                   <button
                     type="button"
@@ -514,6 +697,12 @@ export const StackStage: React.FC<StackStageProps> = ({
                     className={`mt-2.5 w-full min-h-[42px] px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600 ${
                       isHinted
                         ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-sm'
+                        : isChristmas
+                        ? meta.index === 0
+                          ? 'bg-red-700 text-white hover:bg-red-600 active:translate-y-px border border-amber-400/40'
+                          : meta.index === 1
+                          ? 'bg-amber-600 text-white hover:bg-amber-500 active:translate-y-px border border-amber-300/40'
+                          : 'bg-emerald-700 text-white hover:bg-emerald-600 active:translate-y-px border border-amber-300/40'
                         : meta.index === 0
                         ? 'bg-blue-700 text-white hover:bg-blue-600 active:translate-y-px'
                         : meta.index === 1
@@ -521,8 +710,10 @@ export const StackStage: React.FC<StackStageProps> = ({
                         : 'bg-teal-700 text-white hover:bg-teal-600 active:translate-y-px'
                     }`}
                   >
+                    {isChristmas && <Gift className="w-3.5 h-3.5" />}
                     <span>
-                      {isBottomDrain ? 'Drain' : 'Pop'} {remaining > 0 ? formatNum(arr[ptr]) : '—'}
+                      {isChristmas ? 'Unwrap' : isBottomDrain ? 'Drain' : 'Pop'}{' '}
+                      {remaining > 0 ? formatNum(arr[ptr]) : '—'}
                     </span>
                     <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono font-medium">
                       {meta.keyHint}

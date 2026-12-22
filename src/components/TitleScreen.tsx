@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Award, BookOpen, ClipboardCheck, Code2, Eye, FileText, Film, Play, RotateCw, Star, User, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Award, BookOpen, ClipboardCheck, Code2, Eye, FileText, Film, Gift, Play, RotateCw, Snowflake, Star, User, Zap } from 'lucide-react';
 import { FOUNDER_NAME, FOUNDER_NOTE_LANDING, FOUNDER_TITLE } from '../game/assessmentData';
-import { ALL_CAMPAIGN_LEVELS, CAMPAIGN_TRACKS } from '../game/levels';
+import { ALL_CAMPAIGN_LEVELS, CAMPAIGN_TRACKS, CHRISTMAS_LEVEL } from '../game/levels';
 import type { LearnerProfile } from '../game/storage';
 import type { GameVariant, SavedStats } from '../game/types';
 import { BrandLogo } from './BrandLogo';
@@ -19,6 +19,7 @@ interface TitleScreenProps {
   authError?: string | null;
   onStartCampaign: () => void;
   onStartVariant: (variant: GameVariant) => void;
+  onStartChristmas: () => void;
   onStartArcade: () => void;
   onOpenLab: () => void;
   onOpenIde: () => void;
@@ -42,6 +43,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   authError = null,
   onStartCampaign,
   onStartVariant,
+  onStartChristmas,
   onStartArcade,
   onOpenLab,
   onOpenIde,
@@ -77,6 +79,8 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const chuteCleared = CAMPAIGN_TRACKS.bottom.levels.filter(
     (lvl) => stats.levelProgress[lvl.id]?.completed
   ).length;
+  const christmasProgress = stats.levelProgress[CHRISTMAS_LEVEL.id];
+  const christmasStars = christmasProgress?.stars ?? 0;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
@@ -376,6 +380,37 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </div>
           </button>
         </div>
+
+        {/* Christmas Week Special Level */}
+        <button
+          type="button"
+          onClick={onStartChristmas}
+          className="group w-full text-left rounded-2xl p-5 sm:p-6 border border-amber-400/60 bg-gradient-to-r from-[#2a0f18] via-[#102b28] to-[#0b1f33] text-white shadow-md hover:border-amber-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
+        >
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-semibold text-amber-300 uppercase tracking-wide">
+              <Snowflake className="w-3.5 h-3.5 text-sky-200" />
+              <span>Christmas Week Special · Dec 25</span>
+              {christmasProgress?.completed && (
+                <span className="inline-flex items-center gap-0.5 text-amber-200">
+                  · {christmasStars}/3 ★
+                </span>
+              )}
+            </div>
+            <h3 className="font-display font-bold text-lg sm:text-xl text-white flex items-center gap-2">
+              <Gift className="w-5 h-5 text-red-400 shrink-0" />
+              <span>Santa&apos;s Gift Sleigh — Equal Gift Weight Challenge</span>
+            </h3>
+            <p className="text-sm text-slate-200/90 max-w-2xl leading-relaxed">
+              Unwrap the top ribbon-wrapped gift from the heaviest sleigh (Crimson, Gold, or Pine) using the greedy invariant until all three sleighs balance cleanly on Christmas Day!
+            </p>
+          </div>
+
+          <span className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-semibold text-sm group-hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0">
+            <Gift className="w-4 h-4" />
+            <span>Play Christmas Level</span>
+          </span>
+        </button>
       </section>
 
       {/* Main Screen QR Code for Mobile & Classroom Access */}

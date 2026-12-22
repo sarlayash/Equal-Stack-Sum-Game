@@ -66,7 +66,9 @@ import {
 import {
   CAMPAIGN_LEVELS,
   CAMPAIGN_TRACKS,
+  CHRISTMAS_LEVEL,
   getCampaignLevels,
+  type StandardCampaignVariant,
 } from './game/levels';
 import {
   clearLearnerProfile,
@@ -108,7 +110,7 @@ export default function App() {
 
   const [screen, setScreen] = useState<GameScreen>('TITLE');
   const [mode, setMode] = useState<GameMode>('campaign');
-  const [selectedVariant, setSelectedVariant] = useState<GameVariant>('top');
+  const [selectedVariant, setSelectedVariant] = useState<StandardCampaignVariant>('top');
   const [roundStatus, setRoundStatus] = useState<RoundStatus>('ACTIVE');
 
   const [currentLevel, setCurrentLevel] = useState<StackLevel>(CAMPAIGN_LEVELS[0]);
@@ -289,7 +291,7 @@ export default function App() {
 
   const startCampaignLevel = useCallback(
     (level: StackLevel) => {
-      if (level.variant) {
+      if (level.variant === 'top' || level.variant === 'bottom') {
         setSelectedVariant(level.variant);
       }
       setScreen('PLAYING');
@@ -301,13 +303,19 @@ export default function App() {
   const startVariantCampaign = useCallback(
     (variant: GameVariant) => {
       const levels = getCampaignLevels(variant);
-      setSelectedVariant(variant);
+      if (variant === 'top' || variant === 'bottom') {
+        setSelectedVariant(variant);
+      }
       const nextUnfinished =
         levels.find((lvl) => !stats.levelProgress[lvl.id]?.completed) ?? levels[0];
       startCampaignLevel(nextUnfinished);
     },
     [stats.levelProgress, startCampaignLevel]
   );
+
+  const startChristmasLevel = useCallback(() => {
+    startCampaignLevel(CHRISTMAS_LEVEL);
+  }, [startCampaignLevel]);
 
   const startContinueCampaign = useCallback(() => {
     startVariantCampaign(selectedVariant);
@@ -686,7 +694,9 @@ export default function App() {
       if (idx >= 0 && idx < trackLevels.length - 1) {
         startCampaignLevel(trackLevels[idx + 1]);
       } else {
-        setSelectedVariant(activeVariant);
+        if (activeVariant === 'top' || activeVariant === 'bottom') {
+          setSelectedVariant(activeVariant);
+        }
         setScreen('LEVELS');
       }
     }
@@ -1244,6 +1254,7 @@ export default function App() {
             authError={authError}
             onStartCampaign={startContinueCampaign}
             onStartVariant={startVariantCampaign}
+            onStartChristmas={startChristmasLevel}
             onStartArcade={startArcade}
             onOpenLab={() => openLabWithLevel(CAMPAIGN_LEVELS[0])}
             onOpenIde={() => setScreen('IDE')}
@@ -1319,7 +1330,9 @@ export default function App() {
                       : mode === 'lab'
                       ? 'Algorithm Lab'
                       : currentLevel.number > 0
-                      ? `${currentLevel.variant === 'bottom' ? 'Chute' : 'Level'} ${currentLevel.number}`
+                      ? currentLevel.variant === 'christmas'
+                        ? 'Christmas Special'
+                        : `${currentLevel.variant === 'bottom' ? 'Chute' : 'Level'} ${currentLevel.number}`
                       : 'Custom Bay'}
                   </span>
                   {mode === 'campaign' && currentLevel.number > 0 && (
@@ -1327,10 +1340,16 @@ export default function App() {
                       <span aria-hidden="true">·</span>
                       <span
                         className={`font-semibold ${
-                          currentLevel.variant === 'bottom' ? 'text-emerald-700' : 'text-blue-700'
+                          activeTrackVariant === 'christmas'
+                            ? 'text-red-700'
+                            : activeTrackVariant === 'bottom'
+                            ? 'text-emerald-700'
+                            : 'text-blue-700'
                         }`}
                       >
-                        {CAMPAIGN_TRACKS[activeTrackVariant].ruleLabel}
+                        {activeTrackVariant === 'christmas'
+                          ? 'Unwrap top gift'
+                          : CAMPAIGN_TRACKS[activeTrackVariant].ruleLabel}
                       </span>
                     </>
                   )}

@@ -321,8 +321,31 @@ export const CHUTE_CAMPAIGN_LEVELS: StackLevel[] = [
   ),
 ];
 
+/**
+ * Christmas Week Special Level — Santa's Gift Sleigh
+ * Same greedy Equal Stack Sum rule with festive wrapped gift stacks!
+ * Starting sums: [48, 55, 44] -> locks cleanly at 25 (Dec 25!) in 7 greedy moves.
+ */
+export const CHRISTMAS_LEVEL: StackLevel = makeLevel(
+  'christmas-2026',
+  25,
+  "Santa's Gift Sleigh",
+  'Christmas Week Special! Unwrap the top gift from the heaviest sleigh until all three match on Dec 25.',
+  'Tricky',
+  [
+    [14, 9, 8, 7, 6, 4],
+    [11, 10, 9, 10, 8, 7],
+    [13, 6, 5, 9, 11],
+  ],
+  'Gold Sleigh starts heaviest at 55. Unwrap 11 first, then watch Crimson (48) and Pine (44) alternate toward 25!',
+  'Christmas',
+  'christmas'
+);
+
+export type StandardCampaignVariant = 'top' | 'bottom';
+
 export interface CampaignTrackMeta {
-  variant: GameVariant;
+  variant: StandardCampaignVariant;
   shortTitle: string;
   title: string;
   tagline: string;
@@ -330,7 +353,7 @@ export interface CampaignTrackMeta {
   levels: StackLevel[];
 }
 
-export const CAMPAIGN_TRACKS: Record<GameVariant, CampaignTrackMeta> = {
+export const CAMPAIGN_TRACKS: Record<StandardCampaignVariant, CampaignTrackMeta> = {
   top: {
     variant: 'top',
     shortTitle: 'Classic · Top Pop',
@@ -350,12 +373,19 @@ export const CAMPAIGN_TRACKS: Record<GameVariant, CampaignTrackMeta> = {
 };
 
 export function getCampaignLevels(variant: GameVariant): StackLevel[] {
+  if (variant === 'christmas') return [CHRISTMAS_LEVEL];
   return CAMPAIGN_TRACKS[variant].levels;
 }
 
 export const ALL_CAMPAIGN_LEVELS: StackLevel[] = [
   ...CAMPAIGN_LEVELS,
   ...CHUTE_CAMPAIGN_LEVELS,
+];
+
+export const ALL_PLAYABLE_LEVELS: StackLevel[] = [
+  ...CAMPAIGN_LEVELS,
+  ...CHUTE_CAMPAIGN_LEVELS,
+  CHRISTMAS_LEVEL,
 ];
 
 /**
